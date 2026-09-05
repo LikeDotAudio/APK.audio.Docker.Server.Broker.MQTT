@@ -27,7 +27,7 @@
 # .apk.scripts/broker_credentials.sh. PLAN-292.01 carries the apply order.
 
 # THE PROJECT IS SHARED, THE VOLUME IS PINNED. `apk-audio` is also the project
-# in Storage:SQL database/, Node:BareMetal/ and APK:audio:WebPortal/, so all four
+# in Storage:SQL database/, APK:BareMetal/ and APK:audio:WebPortal/, so all four
 # clump as one group rather than four. Compose prefixes a volume key with the
 # project name, and three of those four declare `broker-data` -- so the pinned
 # `name:` below is what keeps this broker's data from being handed the storage

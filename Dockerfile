@@ -17,7 +17,7 @@
 #
 # NOTE: the build context is the REPO ROOT (`context: ../..`), not this
 # directory, so every COPY below is repo-root-relative. Same arrangement, and
-# same reason, as APK:DOCKERS/Node:BareMetal/Dockerfile.
+# same reason, as APK:DOCKERS/APK:BareMetal/Dockerfile.
 
 # ---------- build ----------
 FROM rust:1.94-bookworm AS build
@@ -53,7 +53,7 @@ COPY rust-toolchain.toml ./
 # rather than lucky: `Protocol-sql/Cargo.toml` reaches the contracts crate as
 # `../contracts/rust`, and inside the image that resolves the same way it
 # resolves in a checkout. A folder that moves needs no edit here. The sibling
-# recipe in Node:BareMetal/Dockerfile carries the same single COPY for the
+# recipe in APK:BareMetal/Dockerfile carries the same single COPY for the
 # same reason; keep the two in step.
 #
 # WHOLE WORKSPACE, NOT JUST Protocol-sql: the workspace Cargo.toml resolves
@@ -68,7 +68,7 @@ COPY rust-toolchain.toml ./
 # (`Monitor Probes`). Docker's shell form splits on whitespace and would read
 # those as several sources. The cost is bounded by the context-root
 # `.dockerignore`, which drops `**/node_modules` and `**/target`.
-COPY ["APK:DOCKERS/Node:BareMetal", "./APK_BareMetal"]
+COPY ["APK:DOCKERS/APK:BareMetal", "./APK_BareMetal"]
 
 RUN cargo build --release \
       --manifest-path APK_BareMetal/Cargo.toml \
@@ -95,7 +95,7 @@ COPY --from=build /src/target/release/sql-capture /usr/local/bin/
 # missing file, `enabled` comes back false, and it exits 0 having captured
 # nothing -- a silent no-op that looks exactly like a quiet bus. compose passes
 # `--config /app/config.ini`; keep the two in step.
-COPY APK:DOCKERS/Node:BareMetal/Protocol-sql/config.ini /app/config.ini
+COPY APK:DOCKERS/APK:BareMetal/Protocol-sql/config.ini /app/config.ini
 
 # NO CREDENTIALS ARE BAKED IN. The six APK_SQL_* names and the two APK_MQTT_*
 # names arrive from the environment at run time -- never from config.ini, which
