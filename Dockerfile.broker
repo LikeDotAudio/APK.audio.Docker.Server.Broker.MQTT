@@ -1,4 +1,4 @@
-# APK:DOCKERS/Broker:MQTT — the house broker image.
+# APK:DOCKERS/Server:Broker:MQTT — the house broker image.
 #
 # mosquitto WITH ITS CONFIG BAKED IN. The only thing this recipe does is put
 # `mosquitto_local.conf` where the upstream entrypoint already looks for it
@@ -27,7 +27,7 @@
 # serving the old config -- that note is in its header. Same trade the sibling
 # stacks make with `COPY` for every other colon path in this repository.
 #
-# Build context is THIS DIRECTORY (`context: ../Broker:MQTT` from the core
+# Build context is THIS DIRECTORY (`context: ../Server:Broker:MQTT` from the core
 # stack), not the repo root: the whole recipe is one small file, and a repo-root
 # context would tar the tree for it.
 FROM eclipse-mosquitto:2.0

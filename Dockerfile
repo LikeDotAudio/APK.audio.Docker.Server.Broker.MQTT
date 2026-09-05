@@ -1,11 +1,11 @@
-# APK:DOCKERS/Broker:MQTT — the bus stack's capture image.
+# APK:DOCKERS/Server:Broker:MQTT — the bus stack's capture image.
 #
 # ONE binary: `sql-capture`, the DataBus timeline delta capture. It subscribes to
 # `APK.audio/#`, hashes each payload, and writes a row to `bus_delta` only when a
 # topic's value actually MOVED. Everything else about the MQTT stack is
 # mosquitto, which is an upstream image and needs no recipe.
 #
-#   docker compose -f 'APK:DOCKERS/Broker:MQTT/docker-compose.yml' up -d
+#   docker compose -f 'APK:DOCKERS/Server:Broker:MQTT/docker-compose.yml' up -d
 #
 # WHY THE CRATE IS NOT IN THIS FOLDER, AND MUST NOT BE MOVED HERE. `apkaudio-sql`
 # is a member of the ComProtocols workspace, and the orchestrator depends on it
