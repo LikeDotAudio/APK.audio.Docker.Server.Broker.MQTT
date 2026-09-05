@@ -1,0 +1,117 @@
+# Broker:MQTT — the bus stack. The broker, and the thing that records it.
+#
+#     docker compose -f 'APK:DOCKERS/Broker:MQTT/docker-compose.yml' up -d
+#
+# WHAT THIS STACK IS FOR. Every other stack folder owns what it runs; this one
+# held four configuration files that three OTHER compose stacks mounted, and
+# started nothing. The job it should own already existed and worked --
+# `apkaudio-sql`, whose DeltaEngine records when a topic's value changed and
+# what it changed from -- but it only ever ran in-process inside the
+# orchestrator. Here it is a container beside the broker it listens to.
+# PLAN-298.01.
+#
+# THIS IS NOT A SECOND HOUSE BROKER. `Storage:SQL database` and
+# `APK:audio:WebPortal` each start a mosquitto of their own, and running this
+# one at the same time on the same host collides on 1883. Start this stack when
+# the bus is what you are working on; otherwise set BROKER_HOST at the bottom
+# and run the capture against a broker that is already up.
+#
+# SECURITY — the sibling stack's note applies here and is not repeated in full.
+# `allow_anonymous true` and a loopback bind are a PAIR. mosquitto_local.conf
+# binds 0.0.0.0 and allows anonymous, so BOTH broker ports below are published
+# on 127.0.0.1 ONLY. Widening either one without turning on `allow_anonymous
+# false` + password_file + acl_file together hands the bench to the network:
+# publishing to APK.audio/System/Protocols/visa/Device/+/+/+/Write executes that
+# payload as SCPI on real hardware. The worked authenticated version is
+# mosquitto.conf and acl.example beside this file, minted by
+# .apk.scripts/broker_credentials.sh. PLAN-292.01 carries the apply order.
+
+# THE PROJECT IS SHARED, THE VOLUME IS PINNED. `apk-audio` is also the project
+# in Storage:SQL database/, Node:BareMetal/ and APK:audio:WebPortal/, so all four
+# clump as one group rather than four. Compose prefixes a volume key with the
+# project name, and three of those four declare `broker-data` -- so the pinned
+# `name:` below is what keeps this broker's data from being handed the storage
+# stack's, and what preserved it across the fold.
+name: apk-audio
+
+services:
+  # 1. The broker.
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    container_name: Broker-Mosquitto
+    restart: unless-stopped
+    # LOOPBACK, deliberately -- see the SECURITY note above. Both halves.
+    ports:
+      - "127.0.0.1:1883:1883"   # native MQTT
+      - "127.0.0.1:9001:9001"   # MQTT over WebSockets, for a browser tab
+    volumes:
+      # LONG FORM, not "./mosquitto_local.conf:/mosquitto/...". The short form
+      # splits on `:`, and the source path here contains two of them
+      # (APK:DOCKERS/Broker:MQTT), so docker reads it as a path, a path, and
+      # three more fields and refuses with "too many colons".
+      - type: bind
+        source: "./mosquitto_local.conf"
+        target: /mosquitto/config/mosquitto.conf
+        read_only: true
+      - type: volume
+        source: broker-data
+        target: /mosquitto/data
+    healthcheck:
+      # -W, not a timeout+SIGTERM: mosquitto_sub loses buffered output when it
+      # is killed, so a subscriber that IS working reports nothing and the
+      # healthcheck reads a live broker as dead.
+      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/#", "-C", "1", "-W", "3"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+  # 2. The delta capture. Reads the bus, writes rows that represent a CHANGE.
+  sql-capture:
+    build:
+      context: "../.."                                    # repo root
+      dockerfile: "APK:DOCKERS/Broker:MQTT/Dockerfile"  # relative to the context
+    image: broker-sqlcapture:local
+    container_name: Broker-SqlCapture
+    restart: unless-stopped
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    # `--config` is PASSED, never defaulted: the binary's default is a
+    # compile-time path from the build stage that does not exist in the runtime
+    # image, and reading a missing config makes it exit 0 having done nothing.
+    # The Dockerfile stages the file at /app/config.ini; keep the two in step.
+    command: >
+      --config /app/config.ini
+      --host ${BROKER_HOST:-mqtt}
+      --port ${BROKER_PORT:-1883}
+      --bus  ${BUS_LABEL:-local}
+    environment:
+      # THE SIX APK_SQL_* NAMES, from the environment and never from
+      # config.ini -- the orchestrator publishes that file RETAINED to the bus,
+      # so a password written there is readable by anything that can subscribe.
+      # The defaults point at the sibling SQL stack's MariaDB and match the
+      # defaults in its compose; a real deployment supplies all six.
+      APK_SQL_HOST:     ${APK_SQL_HOST:-mariadb}
+      APK_SQL_PORT:     ${APK_SQL_PORT:-3306}
+      APK_SQL_DATABASE: ${APK_SQL_DATABASE:-apkaudio}
+      APK_SQL_USER:     ${APK_SQL_USER:-apkaudio}
+      APK_SQL_PASSWORD: ${APK_SQL_PASSWORD:-DEV.DB}
+      # Broker credentials, read by contracts::broker_auth::credentials(). Unset
+      # is legitimate and means anonymous, which is what mosquitto_local.conf
+      # currently allows; set both to connect to an authenticated broker.
+      APK_MQTT_USERNAME: ${APK_MQTT_USERNAME:-}
+      APK_MQTT_PASSWORD: ${APK_MQTT_PASSWORD:-}
+
+    # THE DATABASE IS NOT IN THIS STACK, and that is deliberate. MariaDB belongs
+    # to `Storage:SQL database`, which owns the schema and the volume; a
+    # second mariadb here would be a second copy of the one table that is
+    # supposed to be the timeline. Reaching it needs the two stacks on one
+    # network -- either start this with
+    #   docker compose -f '.../Storage:SQL database/docker-compose.yml' \
+    #                  -f '.../Broker:MQTT/docker-compose.yml' up -d
+    # or set APK_SQL_HOST to a host the container can resolve.
+
+volumes:
+  broker-data:
+    name: apk-audio-mqtt_broker-data
