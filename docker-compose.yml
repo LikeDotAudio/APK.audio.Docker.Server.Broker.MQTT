@@ -36,23 +36,64 @@ name: apk-audio
 
 services:
   # 1. The broker.
-  mqtt:
+  #
+  # `mosquitto`, AND IT MUST NOT GO BACK TO `mqtt`. Compose identifies a
+  # container by PROJECT + SERVICE KEY, never by `container_name`, and
+  # `Server:Storage:SQL database/docker-compose.yml` also declares `name:
+  # apk-audio` with a service keyed `mqtt` (its Storage-Broker). While both
+  # spelled it `mqtt`, an `up` of THIS file alone matched the storage stack's
+  # running broker as this service's own container and printed
+  # `Container Storage-Broker  Recreate` -- it was about to overwrite another
+  # stack's broker with this one's config, and only the colon-in-source bind
+  # defect above stopped it before it did. The container names being distinct
+  # never protected anything; the keys have to be distinct.
+  mosquitto:
     image: eclipse-mosquitto:2.0
     container_name: Broker-Mosquitto
     restart: unless-stopped
     # LOOPBACK, deliberately -- see the SECURITY note above. Both halves.
+    # ── HOST PORTS ARE UNIQUE PER BROKER; CONTAINER PORTS ARE NOT ────────────
+    # Three of the six compose files under APK:DOCKERS/ declare a mosquitto, and
+    # for as long as all three published 1883/9001 only the first one started:
+    #
+    #     Bind for 0.0.0.0:1883 failed: port is already allocated
+    #
+    # Storage-Broker keeps 1883/9001 because it is the one the manager's
+    # MQTT_HOST already names and the one every probe on the bench found. The
+    # other two are numbered off it, so all three can run at once and an address
+    # says which broker it reached.
+    #
+    #     Storage-Broker    1883 / 9001      Server:Storage:SQL database
+    #     Broker-Mosquitto  1884 / 9002      Server:Broker:MQTT      (this one)
+    #     Portal-Broker     1885 / 9003      APK:audio:WebPortal
+    #
+    # ONLY THE HOST SIDE MOVES. The container still listens on 1883/9001 -- that
+    # is what mosquitto_local.conf declares and what a sibling service reaches as
+    # `mosquitto:1883` -- so nothing inside the project has to be told. Renumber
+    # the left half of a mapping and never the right.
     ports:
-      - "127.0.0.1:1883:1883"   # native MQTT
-      - "127.0.0.1:9001:9001"   # MQTT over WebSockets, for a browser tab
+      - "127.0.0.1:1884:1883"   # native MQTT
+      - "127.0.0.1:9002:9001"   # MQTT over WebSockets, for a browser tab
     volumes:
       # LONG FORM, not "./mosquitto_local.conf:/mosquitto/...". The short form
       # splits on `:`, and the source path here contains two of them
       # (APK:DOCKERS/Server:Broker:MQTT), so docker reads it as a path, a path, and
       # three more fields and refuses with "too many colons".
+      #
+      # `bind:` IS LOAD-BEARING AND IT IS NOT DECORATION. The long form alone
+      # does NOT survive a colon in the source: compose 2.40 collapses a plain
+      # long-form bind back into the legacy `source:target:mode` string before
+      # it reaches the daemon, which then splits it and refuses with
+      # `invalid volume specification`. Any `bind:` sub-key makes compose use
+      # the daemon's Mounts API instead, where the source is its own field and a
+      # colon is just a character. `rprivate` is the default propagation, so
+      # this changes nothing except which API carries the mount.
       - type: bind
         source: "./mosquitto_local.conf"
         target: /mosquitto/config/mosquitto.conf
         read_only: true
+        bind:
+          propagation: rprivate
       - type: volume
         source: broker-data
         target: /mosquitto/data
@@ -75,7 +116,7 @@ services:
     container_name: Broker-SqlCapture
     restart: unless-stopped
     depends_on:
-      mqtt:
+      mosquitto:
         condition: service_healthy
     # `--config` is PASSED, never defaulted: the binary's default is a
     # compile-time path from the build stage that does not exist in the runtime
@@ -83,7 +124,7 @@ services:
     # The Dockerfile stages the file at /app/config.ini; keep the two in step.
     command: >
       --config /app/config.ini
-      --host ${BROKER_HOST:-mqtt}
+      --host ${BROKER_HOST:-mosquitto}
       --port ${BROKER_PORT:-1883}
       --bus  ${BUS_LABEL:-local}
     environment:
