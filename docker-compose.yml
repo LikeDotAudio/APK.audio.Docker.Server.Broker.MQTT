@@ -115,6 +115,10 @@ services:
     image: broker-sqlcapture:local
     container_name: Broker-SqlCapture
     restart: unless-stopped
+    # This gate is on the broker this stack OWNS, not on the one the capture
+    # reads -- Storage-Broker lives in another compose file and cannot be named
+    # here. It still earns its place: it holds the capture back until the stack
+    # is up, and the restart policy carries the rest while `mqtt` appears.
     depends_on:
       mosquitto:
         condition: service_healthy
@@ -122,9 +126,23 @@ services:
     # compile-time path from the build stage that does not exist in the runtime
     # image, and reading a missing config makes it exit 0 having done nothing.
     # The Dockerfile stages the file at /app/config.ini; keep the two in step.
+    #
+    # THE DEFAULT HOST IS `mqtt`, WHICH IS NOT THIS STACK'S BROKER, AND THAT IS
+    # THE POINT. `mosquitto` above is a broker this stack starts for itself; the
+    # bus every other process on the bench actually speaks on is Storage-Broker,
+    # aliased `mqtt`, published on 1883/9001 and named by the manager's
+    # MQTT_HOST -- the port table further up says so in the same file that used
+    # to default away from it. Capturing `mosquitto` recorded a broker whose
+    # entire traffic was this agent's own status echo, which the capture ignores
+    # by design, so `bus_delta` held 0 rows across 45 sessions while the bus
+    # itself was busy. The failure is silent and reads as calm: the name
+    # resolves, the broker answers, the healthcheck is green, and `observed 0`
+    # is indistinguishable from a quiet bench. Point this at the bus you mean to
+    # record, and set BROKER_HOST to `mosquitto` only when this stack's own
+    # broker IS the thing under test.
     command: >
       --config /app/config.ini
-      --host ${BROKER_HOST:-mosquitto}
+      --host ${BROKER_HOST:-mqtt}
       --port ${BROKER_PORT:-1883}
       --bus  ${BUS_LABEL:-local}
     environment:
