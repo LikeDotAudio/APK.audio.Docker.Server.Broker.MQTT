@@ -68,10 +68,10 @@ COPY rust-toolchain.toml ./
 # (`Monitor Probes`). Docker's shell form splits on whitespace and would read
 # those as several sources. The cost is bounded by the context-root
 # `.dockerignore`, which drops `**/node_modules` and `**/target`.
-COPY ["APK:DOCKERS/APK:BareMetal/SRC", "./APK:BareMetal"]
+COPY ["APK:DOCKERS/APK:BareMetal/SRC", "./APK:DOCKERS/APK:BareMetal/SRC"]
 
 RUN cargo build --release \
-      --manifest-path "APK:BareMetal/Cargo.toml" \
+      --manifest-path "APK:DOCKERS/APK:BareMetal/SRC/Cargo.toml" \
       -p apkaudio-sql --bin sql-capture
 
 # ---------- runtime ----------
@@ -90,7 +90,8 @@ COPY --from=build /src/target/release/sql-capture /usr/local/bin/
 
 # THE CONFIG IS STAGED AND THEN NAMED ON THE COMMAND LINE. `sql-capture`
 # defaults `--config` to `env!("CARGO_MANIFEST_DIR")/config.ini`, which is a
-# COMPILE-TIME absolute path inside the build stage (`/src/APK:BareMetal/...`)
+# COMPILE-TIME absolute path inside the build stage
+# (`/src/APK:DOCKERS/APK:BareMetal/SRC/...`)
 # and does not exist in this image. Left to the default the binary reads a
 # missing file, `enabled` comes back false, and it exits 0 having captured
 # nothing -- a silent no-op that looks exactly like a quiet bus. compose passes
