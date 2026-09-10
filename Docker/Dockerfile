@@ -5,7 +5,7 @@
 # topic's value actually MOVED. Everything else about the MQTT stack is
 # mosquitto, which is an upstream image and needs no recipe.
 #
-#   docker compose -f 'APK:DOCKERS/Server:Broker:MQTT/docker-compose.yml' up -d
+#   docker compose -f 'APK:DOCKERS/Server:Broker:MQTT/Docker/docker-compose.yml' up -d
 #
 # WHY THE CRATE IS NOT IN THIS FOLDER, AND MUST NOT BE MOVED HERE. `apkaudio-sql`
 # is a member of the ComProtocols workspace, and the orchestrator depends on it
@@ -68,7 +68,7 @@ COPY rust-toolchain.toml ./
 # (`Monitor Probes`). Docker's shell form splits on whitespace and would read
 # those as several sources. The cost is bounded by the context-root
 # `.dockerignore`, which drops `**/node_modules` and `**/target`.
-COPY ["APK:DOCKERS/APK:BareMetal", "./APK:BareMetal"]
+COPY ["APK:DOCKERS/APK:BareMetal/SRC", "./APK:BareMetal"]
 
 RUN cargo build --release \
       --manifest-path "APK:BareMetal/Cargo.toml" \
@@ -95,7 +95,7 @@ COPY --from=build /src/target/release/sql-capture /usr/local/bin/
 # missing file, `enabled` comes back false, and it exits 0 having captured
 # nothing -- a silent no-op that looks exactly like a quiet bus. compose passes
 # `--config /app/config.ini`; keep the two in step.
-COPY APK:DOCKERS/APK:BareMetal/Protocol/Protocol-sql/config.ini /app/config.ini
+COPY APK:DOCKERS/APK:BareMetal/SRC/Protocol/Protocol-sql/config.ini /app/config.ini
 
 # NO CREDENTIALS ARE BAKED IN. The six APK_SQL_* names and the two APK_MQTT_*
 # names arrive from the environment at run time -- never from config.ini, which

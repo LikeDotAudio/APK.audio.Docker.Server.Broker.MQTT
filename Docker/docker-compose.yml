@@ -1,6 +1,6 @@
 # Server:Broker:MQTT — the bus stack. The broker, and the thing that records it.
 #
-#     docker compose -f 'APK:DOCKERS/Server:Broker:MQTT/docker-compose.yml' up -d
+#     docker compose -f 'APK:DOCKERS/Server:Broker:MQTT/Docker/docker-compose.yml' up -d
 #
 # WHAT THIS STACK IS FOR. Every other stack folder owns what it runs; this one
 # held four configuration files that three OTHER compose stacks mounted, and
@@ -89,7 +89,7 @@ services:
       # colon is just a character. `rprivate` is the default propagation, so
       # this changes nothing except which API carries the mount.
       - type: bind
-        source: "./mosquitto_local.conf"
+        source: "../SRC/mosquitto_local.conf"
         target: /mosquitto/config/mosquitto.conf
         read_only: true
         bind:
@@ -110,8 +110,8 @@ services:
   # 2. The delta capture. Reads the bus, writes rows that represent a CHANGE.
   sql-capture:
     build:
-      context: "../.."                                    # repo root
-      dockerfile: "APK:DOCKERS/Server:Broker:MQTT/Dockerfile"  # relative to the context
+      context: "../../.."                                    # repo root
+      dockerfile: "APK:DOCKERS/Server:Broker:MQTT/Docker/Dockerfile"  # relative to the context
     image: broker-sqlcapture:local
     container_name: Broker-SqlCapture
     restart: unless-stopped
