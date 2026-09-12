@@ -1,93 +1,63 @@
 # Server:Broker:MQTT — the bus stack. The broker, and the thing that records it.
-#
 #     docker compose -f 'APK:DOCKERS/Server:Broker:MQTT/Docker/docker-compose.yml' up -d
-#
-# WHAT THIS STACK IS FOR. Every other stack folder owns what it runs; this one
-# held four configuration files that three OTHER compose stacks mounted, and
-# started nothing. The job it should own already existed and worked --
-# `apkaudio-sql`, whose DeltaEngine records when a topic's value changed and
-# what it changed from -- but it only ever ran in-process inside the
-# orchestrator. Here it is a container beside the broker it listens to.
-# PLAN-298.01.
-#
-# THIS IS NOT A SECOND HOUSE BROKER. `Server:Storage:SQL database` and
-# `APK:audio:WebPortal` each start a mosquitto of their own, and running this
-# one at the same time on the same host collides on 1883. Start this stack when
-# the bus is what you are working on; otherwise set BROKER_HOST at the bottom
-# and run the capture against a broker that is already up.
-#
-# SECURITY — the sibling stack's note applies here and is not repeated in full.
-# `allow_anonymous true` and a loopback bind are a PAIR. mosquitto_local.conf
-# binds 0.0.0.0 and allows anonymous, so BOTH broker ports below are published
-# on 127.0.0.1 ONLY. Widening either one without turning on `allow_anonymous
-# false` + password_file + acl_file together hands the bench to the network:
-# publishing to APK.audio/System/Protocols/visa/Device/+/+/+/Write executes that
-# payload as SCPI on real hardware. The worked authenticated version is
-# mosquitto.conf and acl.example beside this file, minted by
-# .apk.scripts/broker_credentials.sh. PLAN-292.01 carries the apply order.
+# WHAT IT IS FOR: this folder held four configuration files three OTHER stacks
+# mounted and started nothing. The job it should own already existed and worked
+# — apkaudio-sql, whose DeltaEngine records when a topic value changed and what
+# it changed from — but only ever in-process inside the orchestrator. Here it is
+# a container beside the broker it listens to.
+# ⚠️ THIS IS NOT A SECOND HOUSE BROKER: Server:Storage:SQL database and
+#    APK:audio:WebPortal each start a mosquitto of their own. Start this stack
+#    when the bus is what you are working on; otherwise set BROKER_HOST at the
+#    bottom and run the capture against a broker that is already up.
+# ⚠️ SECURITY: allow_anonymous true and a loopback bind are a PAIR.
+#    mosquitto_local.conf binds 0.0.0.0 and allows anonymous, so BOTH broker
+#    ports below are published on 127.0.0.1 ONLY. Widening either without
+#    turning on allow_anonymous false + password_file + acl_file together hands
+#    the bench to the network: publishing to the VISA Write topics executes that
+#    payload as SCPI on real hardware. The worked authenticated version is
+#    mosquitto.conf and acl.example beside this file.
 
-# THE PROJECT IS SHARED, THE VOLUME IS PINNED. `apk-audio` is also the project
-# in Server:Storage:SQL database/, APK:BareMetal/ and APK:audio:WebPortal/, so all four
-# clump as one group rather than four. Compose prefixes a volume key with the
-# project name, and three of those four declare `broker-data` -- so the pinned
-# `name:` below is what keeps this broker's data from being handed the storage
-# stack's, and what preserved it across the fold.
+# THE PROJECT IS SHARED, THE VOLUME IS PINNED: `apk-audio` is also the project
+# in three sibling stacks, and three of the four declare `broker-data`, so the
+# pinned `name:` below is what keeps this broker data from being handed the
+# storage stack.
 name: apk-audio
 
 services:
   # 1. The broker.
-  #
-  # `mosquitto`, AND IT MUST NOT GO BACK TO `mqtt`. Compose identifies a
-  # container by PROJECT + SERVICE KEY, never by `container_name`, and
-  # `Server:Storage:SQL database/docker-compose.yml` also declares `name:
-  # apk-audio` with a service keyed `mqtt` (its Storage-Broker). While both
-  # spelled it `mqtt`, an `up` of THIS file alone matched the storage stack's
-  # running broker as this service's own container and printed
-  # `Container Storage-Broker  Recreate` -- it was about to overwrite another
-  # stack's broker with this one's config, and only the colon-in-source bind
-  # defect above stopped it before it did. The container names being distinct
-  # never protected anything; the keys have to be distinct.
+  # ⚠️ KEYED `mosquitto`, AND IT MUST NOT GO BACK TO `mqtt`. Compose identifies a
+  #    container by PROJECT + SERVICE KEY, never by container_name, and the
+  #    storage stack also declares `name: apk-audio` with a service keyed
+  #    `mqtt`. While both spelled it `mqtt`, an `up` of THIS file alone matched
+  #    the storage stack running broker as this service own container and
+  #    printed "Container Storage-Broker  Recreate" — it was about to overwrite
+  #    another stack broker with this config, and only the colon-in-source bind
+  #    defect stopped it. Distinct container names never protected anything.
   mosquitto:
     image: eclipse-mosquitto:2.0
     container_name: Broker-Mosquitto
     restart: unless-stopped
-    # LOOPBACK, deliberately -- see the SECURITY note above. Both halves.
-    # ── HOST PORTS ARE UNIQUE PER BROKER; CONTAINER PORTS ARE NOT ────────────
-    # Three of the six compose files under APK:DOCKERS/ declare a mosquitto, and
-    # for as long as all three published 1883/9001 only the first one started:
-    #
-    #     Bind for 0.0.0.0:1883 failed: port is already allocated
-    #
-    # Storage-Broker keeps 1883/9001 because it is the one the manager's
-    # MQTT_HOST already names and the one every probe on the bench found. The
-    # other two are numbered off it, so all three can run at once and an address
-    # says which broker it reached.
-    #
+    # LOOPBACK, deliberately — see the SECURITY note. Both halves.
+    # HOST PORTS ARE UNIQUE PER BROKER; CONTAINER PORTS ARE NOT. Three compose
+    # files declare a mosquitto, and while all three published 1883/9001 only the
+    # first started ("port is already allocated"). Storage-Broker keeps
+    # 1883/9001 because it is the one MQTT_HOST already names:
     #     Storage-Broker    1883 / 9001      Server:Storage:SQL database
     #     Broker-Mosquitto  1884 / 9002      Server:Broker:MQTT      (this one)
     #     Portal-Broker     1885 / 9003      APK:audio:WebPortal
-    #
-    # ONLY THE HOST SIDE MOVES. The container still listens on 1883/9001 -- that
-    # is what mosquitto_local.conf declares and what a sibling service reaches as
-    # `mosquitto:1883` -- so nothing inside the project has to be told. Renumber
-    # the left half of a mapping and never the right.
+    # ⚠️ ONLY THE HOST SIDE MOVES: the container still listens on 1883/9001, and
+    #    a sibling service reaches it as `mosquitto:1883`.
     ports:
       - "127.0.0.1:1884:1883"   # native MQTT
       - "127.0.0.1:9002:9001"   # MQTT over WebSockets, for a browser tab
     volumes:
-      # LONG FORM, not "./mosquitto_local.conf:/mosquitto/...". The short form
-      # splits on `:`, and the source path here contains two of them
-      # (APK:DOCKERS/Server:Broker:MQTT), so docker reads it as a path, a path, and
-      # three more fields and refuses with "too many colons".
-      #
-      # `bind:` IS LOAD-BEARING AND IT IS NOT DECORATION. The long form alone
-      # does NOT survive a colon in the source: compose 2.40 collapses a plain
-      # long-form bind back into the legacy `source:target:mode` string before
-      # it reaches the daemon, which then splits it and refuses with
-      # `invalid volume specification`. Any `bind:` sub-key makes compose use
-      # the daemon's Mounts API instead, where the source is its own field and a
-      # colon is just a character. `rprivate` is the default propagation, so
-      # this changes nothing except which API carries the mount.
+      # LONG FORM, not "./mosquitto_local.conf:/mosquitto/…": the short form
+      # splits on `:` and the source contains two, so docker refuses with "too
+      # many colons".
+      # ⚠️ `bind:` IS LOAD-BEARING: the long form alone does NOT survive a colon
+      #    in the source — compose 2.40 collapses it back into
+      #    source:target:mode and the daemon refuses. Any bind: sub-key makes
+      #    compose use the Mounts API, where the source is its own field.
       - type: bind
         source: "../SRC/mosquitto_local.conf"
         target: /mosquitto/config/mosquitto.conf
@@ -98,9 +68,9 @@ services:
         source: broker-data
         target: /mosquitto/data
     healthcheck:
-      # -W, not a timeout+SIGTERM: mosquitto_sub loses buffered output when it
-      # is killed, so a subscriber that IS working reports nothing and the
-      # healthcheck reads a live broker as dead.
+      # -W, not a timeout+SIGTERM: mosquitto_sub loses buffered output when
+      # killed, so a working subscriber reports nothing and the healthcheck
+      # reads a live broker as dead.
       test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/#", "-C", "1", "-W", "3"]
       interval: 30s
       timeout: 10s
@@ -115,42 +85,34 @@ services:
     image: broker-sqlcapture:local
     container_name: Broker-SqlCapture
     restart: unless-stopped
-    # This gate is on the broker this stack OWNS, not on the one the capture
-    # reads -- Storage-Broker lives in another compose file and cannot be named
-    # here. It still earns its place: it holds the capture back until the stack
-    # is up, and the restart policy carries the rest while `mqtt` appears.
+    # This gate is on the broker this stack OWNS, not the one the capture reads
+    # — Storage-Broker is in another compose file and cannot be named here. It
+    # still earns its place: it holds the capture back until the stack is up.
     depends_on:
       mosquitto:
         condition: service_healthy
-    # `--config` is PASSED, never defaulted: the binary's default is a
+    # `--config` is PASSED, never defaulted: the binary default is a
     # compile-time path from the build stage that does not exist in the runtime
     # image, and reading a missing config makes it exit 0 having done nothing.
-    # The Dockerfile stages the file at /app/config.ini; keep the two in step.
-    #
-    # THE DEFAULT HOST IS `mqtt`, WHICH IS NOT THIS STACK'S BROKER, AND THAT IS
-    # THE POINT. `mosquitto` above is a broker this stack starts for itself; the
-    # bus every other process on the bench actually speaks on is Storage-Broker,
-    # aliased `mqtt`, published on 1883/9001 and named by the manager's
-    # MQTT_HOST -- the port table further up says so in the same file that used
-    # to default away from it. Capturing `mosquitto` recorded a broker whose
-    # entire traffic was this agent's own status echo, which the capture ignores
-    # by design, so `bus_delta` held 0 rows across 45 sessions while the bus
-    # itself was busy. The failure is silent and reads as calm: the name
-    # resolves, the broker answers, the healthcheck is green, and `observed 0`
-    # is indistinguishable from a quiet bench. Point this at the bus you mean to
-    # record, and set BROKER_HOST to `mosquitto` only when this stack's own
-    # broker IS the thing under test.
+    # ⚠️ THE DEFAULT HOST IS `mqtt`, WHICH IS NOT THIS STACK BROKER, AND THAT IS
+    #    THE POINT. `mosquitto` above is a broker this stack starts for itself;
+    #    the bus every other process speaks on is Storage-Broker, aliased
+    #    `mqtt`. Capturing `mosquitto` recorded a broker whose entire traffic was
+    #    this agent own status echo, which the capture ignores by design, so
+    #    bus_delta held 0 rows across 45 sessions while the bus was busy — and
+    #    the failure reads as calm: the name resolves, the broker answers, the
+    #    healthcheck is green, and `observed 0` is indistinguishable from a quiet
+    #    bench. Set BROKER_HOST to `mosquitto` only when this stack own broker IS
+    #    the thing under test.
     command: >
       --config /app/config.ini
       --host ${BROKER_HOST:-mqtt}
       --port ${BROKER_PORT:-1883}
       --bus  ${BUS_LABEL:-local}
     environment:
-      # THE SIX APK_SQL_* NAMES, from the environment and never from
-      # config.ini -- the orchestrator publishes that file RETAINED to the bus,
-      # so a password written there is readable by anything that can subscribe.
-      # The defaults point at the sibling SQL stack's MariaDB and match the
-      # defaults in its compose; a real deployment supplies all six.
+      # THE SIX APK_SQL_* NAMES, from the environment and never from config.ini
+      # — the orchestrator publishes that file RETAINED to the bus, so a
+      # password written there is readable by anything that can subscribe.
       APK_SQL_HOST:     ${APK_SQL_HOST:-mariadb}
       APK_SQL_PORT:     ${APK_SQL_PORT:-3306}
       APK_SQL_DATABASE: ${APK_SQL_DATABASE:-apkaudio}
@@ -158,18 +120,16 @@ services:
       APK_SQL_PASSWORD: ${APK_SQL_PASSWORD:-DEV.DB}
       # Broker credentials, read by contracts::broker_auth::credentials(). Unset
       # is legitimate and means anonymous, which is what mosquitto_local.conf
-      # currently allows; set both to connect to an authenticated broker.
+      # allows; set both to connect to an authenticated broker.
       APK_MQTT_USERNAME: ${APK_MQTT_USERNAME:-}
       APK_MQTT_PASSWORD: ${APK_MQTT_PASSWORD:-}
 
-    # THE DATABASE IS NOT IN THIS STACK, and that is deliberate. MariaDB belongs
-    # to `Server:Storage:SQL database`, which owns the schema and the volume; a
+    # THE DATABASE IS NOT IN THIS STACK, deliberately: MariaDB belongs to
+    # Server:Storage:SQL database, which owns the schema and the volume, and a
     # second mariadb here would be a second copy of the one table that is
     # supposed to be the timeline. Reaching it needs the two stacks on one
-    # network -- either start this with
-    #   docker compose -f '.../Server:Storage:SQL database/docker-compose.yml' \
-    #                  -f '.../Server:Broker:MQTT/docker-compose.yml' up -d
-    # or set APK_SQL_HOST to a host the container can resolve.
+    # network (start both -f files together) or APK_SQL_HOST set to a host the
+    # container can resolve.
 
 volumes:
   broker-data:

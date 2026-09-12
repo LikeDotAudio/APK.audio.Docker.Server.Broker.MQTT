@@ -1,43 +1,25 @@
 # APK:DOCKERS/Server:Broker:MQTT — the house broker image.
-#
-# mosquitto WITH ITS CONFIG BAKED IN. The only thing this recipe does is put
-# `mosquitto_local.conf` where the upstream entrypoint already looks for it
-# (`/usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf`, the image's CMD).
-#
-# WHY IT EXISTS, AND WHY THE CONFIG IS NOT A BIND MOUNT. The core stack used to
-# reach this file through a host bind of /tmp/apk_mqtt_config/mosquitto.conf,
-# staged there by stage_mqtt_config() because the repo path crosses two colons
-# and compose's short bind syntax splits on `:`. That arrangement has one
-# failure mode and it takes the bus down for the whole box:
-#
-#   * /tmp is cleared on reboot, so the source is gone after every restart;
-#   * when a bind's SOURCE does not exist, the docker daemon CREATES it -- as a
-#     directory, owned by root, because the daemon is root;
-#   * so any `docker compose up` that did not first run through the management
-#     scripts leaves a root-owned DIRECTORY named mosquitto.conf;
-#   * mosquitto will not start with a directory over its config, and the host
-#     user cannot remove it (/tmp is sticky, the daemon owns the entry), so the
-#     recovery needed `sudo rm -rf` and a person to type it.
-#
-# An image carries its config into every `up`, `restart` and daemon reboot with
-# no host path to go missing, so `restart: always` can actually mean always.
-#
-# THE COST, AND IT IS REAL: editing the .conf now needs a rebuild, not a
-# restart. `up.sh` already passes `--build`; `restart.sh` does not and will keep
-# serving the old config -- that note is in its header. Same trade the sibling
-# stacks make with `COPY` for every other colon path in this repository.
-#
-# Build context is THIS DIRECTORY (`context: ../Server:Broker:MQTT` from the core
-# stack), not the repo root: the whole recipe is one small file, and a repo-root
-# context would tar the tree for it.
+# mosquitto WITH ITS CONFIG BAKED IN. The whole recipe is putting
+# mosquitto_local.conf where the upstream entrypoint already looks for it.
+# ⚠️ WHY THE CONFIG IS NOT A BIND MOUNT. The core stack used to reach it through
+#    a host bind of /tmp/apk_mqtt_config/mosquitto.conf, staged there because the
+#    repo path crosses two colons. That has one failure mode and it takes the bus
+#    down for the whole box: /tmp is cleared on reboot, and when a bind SOURCE
+#    does not exist the daemon CREATES it — as a root-owned DIRECTORY. mosquitto
+#    will not start with a directory over its config, and the host user cannot
+#    remove it, so recovery needed `sudo rm -rf` and a person to type it.
+# An image carries its config into every up, restart and daemon reboot with no
+# host path to go missing, so `restart: always` can mean always.
+# THE COST IS REAL: editing the .conf now needs a rebuild, not a restart. up.sh
+# passes --build; restart.sh does not and will keep serving the old config.
+# Build context is THIS DIRECTORY, not the repo root: the whole recipe is one
+# small file.
 FROM eclipse-mosquitto:2.0
 
-# JSON-array form, and the destination is the FILE not the directory. A trailing
-# `/mosquitto/config/` would be right too, but naming the file is what makes the
-# rename from mosquitto_local.conf explicit -- the image's CMD hard-codes
-# `/mosquitto/config/mosquitto.conf` and nothing here can change that name.
-#
-# /mosquitto/config is NOT one of the image's declared VOLUMEs (those are
-# /mosquitto/data and /mosquitto/log), so this copy survives a `--force-recreate`
+# JSON-array form, and the destination is the FILE not the directory: naming the
+# file is what makes the rename from mosquitto_local.conf explicit — the image
+# CMD hard-codes /mosquitto/config/mosquitto.conf.
+# /mosquitto/config is NOT one of the image declared VOLUMEs (those are
+# /mosquitto/data and /mosquitto/log), so this copy survives a --force-recreate
 # rather than being shadowed by an anonymous volume.
 COPY ["mosquitto_local.conf", "/mosquitto/config/mosquitto.conf"]
