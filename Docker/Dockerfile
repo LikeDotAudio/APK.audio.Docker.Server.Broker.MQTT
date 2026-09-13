@@ -73,7 +73,7 @@ COPY --from=build /src/target/release/sql-capture /usr/local/bin/
 #    Left to the default the binary reads a missing file, `enabled` comes back
 #    false, and it exits 0 having captured nothing — a silent no-op that looks
 #    exactly like a quiet bus. compose passes --config /app/config.ini.
-COPY APK:DOCKERS/APK:BareMetal/SRC/Protocol/Protocol-sql/config.ini /app/config.ini
+COPY APK:DOCKERS/APK:BareMetal/SRC/PLUGINS/Protocol/Protocol-sql/config.ini /app/config.ini
 
 # NO CREDENTIALS ARE BAKED IN: the six APK_SQL_* and two APK_MQTT_* names arrive
 # from the environment at run time, never from config.ini, which the
