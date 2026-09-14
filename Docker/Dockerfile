@@ -48,6 +48,8 @@ COPY rust-toolchain.toml ./
 # JSON-array form because the tree contains directories with spaces. The cost is
 # bounded by the context-root .dockerignore.
 COPY ["APK:DOCKERS/APK:BareMetal/SRC", "./APK:DOCKERS/APK:BareMetal/SRC"]
+COPY ["contracts", "./contracts"]
+COPY ["APK:DOCKERS/DATABASE:server:SQL", "./APK:DOCKERS/DATABASE:server:SQL"]
 
 RUN cargo build --release \
       --manifest-path "APK:DOCKERS/APK:BareMetal/SRC/Cargo.toml" \
@@ -73,7 +75,7 @@ COPY --from=build /src/target/release/sql-capture /usr/local/bin/
 #    Left to the default the binary reads a missing file, `enabled` comes back
 #    false, and it exits 0 having captured nothing — a silent no-op that looks
 #    exactly like a quiet bus. compose passes --config /app/config.ini.
-COPY APK:DOCKERS/APK:BareMetal/SRC/PLUGINS/Protocol/Protocol-sql/config.ini /app/config.ini
+COPY APK:DOCKERS/APK:BareMetal/SRC/PLUGINS/PLUGIN:protocol:SQL/config.ini /app/config.ini
 
 # NO CREDENTIALS ARE BAKED IN: the six APK_SQL_* and two APK_MQTT_* names arrive
 # from the environment at run time, never from config.ini, which the
