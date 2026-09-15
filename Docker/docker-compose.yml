@@ -67,6 +67,12 @@ services:
       - type: volume
         source: broker-data
         target: /mosquitto/data
+      # LOGGER STORAGE: APK:Documentation/LOGS on the host.
+      - type: volume
+        source: apk-audio-logs
+        target: /logs
+    environment:
+      APKAUDIO_LOG_DIR: /logs/Broker-Mosquitto
     healthcheck:
       # -W, not a timeout+SIGTERM: mosquitto_sub loses buffered output when
       # killed, so a working subscriber reports nothing and the healthcheck
@@ -81,7 +87,7 @@ services:
   sql-capture:
     build:
       context: "../../.."                                    # repo root
-      dockerfile: "APK:DOCKERS/Server:Broker:MQTT/Docker/Dockerfile"  # relative to the context
+      dockerfile: "APK:PODS/POD:databus/DATABUS:Broker:MQTT/Docker/Dockerfile"  # relative to the context
     image: broker-sqlcapture:local
     container_name: Broker-SqlCapture
     restart: unless-stopped
@@ -123,6 +129,11 @@ services:
       # allows; set both to connect to an authenticated broker.
       APK_MQTT_USERNAME: ${APK_MQTT_USERNAME:-}
       APK_MQTT_PASSWORD: ${APK_MQTT_PASSWORD:-}
+      APKAUDIO_LOG_DIR: /logs/Broker-SqlCapture
+    volumes:
+      - type: volume
+        source: apk-audio-logs
+        target: /logs
 
     # THE DATABASE IS NOT IN THIS STACK, deliberately: MariaDB belongs to
     # Server:Storage:SQL database, which owns the schema and the volume, and a
@@ -134,3 +145,7 @@ services:
 volumes:
   broker-data:
     name: apk-audio-mqtt_broker-data
+  # LOGGER STORAGE — owned by DATABSE:volume:Log STORAGE, which is up first.
+  apk-audio-logs:
+    name: apk-audio-logs
+    external: true
