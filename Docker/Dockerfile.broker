@@ -1,4 +1,4 @@
-# APK:DOCKERS/Server:Broker:MQTT — the house broker image.
+# APK:PODS/Server:Broker:MQTT — the house broker image.
 # mosquitto WITH ITS CONFIG BAKED IN. The whole recipe is putting
 # mosquitto_local.conf where the upstream entrypoint already looks for it.
 # ⚠️ WHY THE CONFIG IS NOT A BIND MOUNT. The core stack used to reach it through

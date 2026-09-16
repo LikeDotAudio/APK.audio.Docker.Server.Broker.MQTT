@@ -1,5 +1,5 @@
-# APK:DOCKERS/Server:Broker:MQTT — the bus stack capture image.
-#   docker compose -f 'APK:DOCKERS/Server:Broker:MQTT/Docker/docker-compose.yml' up -d
+# APK:PODS/Server:Broker:MQTT — the bus stack capture image.
+#   docker compose -f 'APK:PODS/Server:Broker:MQTT/Docker/docker-compose.yml' up -d
 # ONE binary: `sql-capture`, the DataBus timeline delta capture. It subscribes to
 # APK.audio/#, hashes each payload, and writes a row to bus_delta only when a
 # topic value actually MOVED. Everything else about the MQTT stack is mosquitto,

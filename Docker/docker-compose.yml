@@ -1,5 +1,5 @@
 # Server:Broker:MQTT — the bus stack. The broker, and the thing that records it.
-#     docker compose -f 'APK:DOCKERS/Server:Broker:MQTT/Docker/docker-compose.yml' up -d
+#     docker compose -f 'APK:PODS/Server:Broker:MQTT/Docker/docker-compose.yml' up -d
 # WHAT IT IS FOR: this folder held four configuration files three OTHER stacks
 # mounted and started nothing. The job it should own already existed and worked
 # — apkaudio-sql, whose DeltaEngine records when a topic value changed and what
