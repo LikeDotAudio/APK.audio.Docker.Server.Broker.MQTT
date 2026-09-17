@@ -125,7 +125,11 @@ services:
       # THE SIX APK_SQL_* NAMES, from the environment and never from config.ini
       # — the orchestrator publishes that file RETAINED to the bus, so a
       # password written there is readable by anything that can subscribe.
-      APK_SQL_HOST:     ${APK_SQL_HOST:-mariadb}
+      # `sql-proxy`: the redundant cluster, DATABASE:cluster:SQL. It was
+      # `mariadb`, the single Storage-MariaDB, until 2026-09-17; set
+      # APK_SQL_HOST=mariadb to write there again (a complete rollback — that
+      # server is still running and still has its schema).
+      APK_SQL_HOST:     ${APK_SQL_HOST:-sql-proxy}
       APK_SQL_PORT:     ${APK_SQL_PORT:-3306}
       APK_SQL_DATABASE: ${APK_SQL_DATABASE:-apkaudio}
       APK_SQL_USER:     ${APK_SQL_USER:-apkaudio}
@@ -141,12 +145,11 @@ services:
         source: apk-audio-logs
         target: /logs
 
-    # THE DATABASE IS NOT IN THIS STACK, deliberately: MariaDB belongs to
-    # Server:Storage:SQL database, which owns the schema and the volume, and a
-    # second mariadb here would be a second copy of the one table that is
-    # supposed to be the timeline. Reaching it needs the two stacks on one
-    # network (start both -f files together) or APK_SQL_HOST set to a host the
-    # container can resolve.
+    # THE DATABASE IS NOT IN THIS STACK, deliberately: it is DATABASE:cluster:SQL
+    # (three Galera nodes behind SQL-Proxy), which owns the schema, the volumes
+    # and the backups, and a second database here would be a second copy of the
+    # one table that is supposed to be the timeline. Both files declare
+    # `name: apk-audio`, which is what puts `sql-proxy` on this network.
 
 volumes:
   broker-data:
