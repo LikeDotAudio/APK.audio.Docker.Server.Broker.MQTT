@@ -1,0 +1,140 @@
+# APK.audio — the documented way to start the system.
+#     python3 'APK:PODS/POD:APK/APK:web:Static/SRC/launcher/launch.py'   # preflight + start + wait + open browser
+#     docker compose -f 'APK:PODS/POD:databus/DATABUS:Broker:MQTT/Docker/docker-compose.portal-broker.yml' up
+# Then open https://apk.local/ (the editor) or https://apk.local/APK:OS/ (the
+# OS) — the gateway, which is ONE origin for both APIs, the bus and DockTor.
+# THIS FILE DECLARES ONLY THE BROKER. Every other container of the web tier is
+# its own stack at the pod root, pulled in by `include:` below (PLAN-3314.01):
+#     APK:web:Gateway      Caddy — the one published port, auth on every write
+#     APK:web:Static       nginx over SRC/APK:FrontEnd, SRC/APK:OS and the Softapps
+#     APK:web:OsApi        SRC/server.py, the OS's API, on the bridge
+#     APK:clock:Heartbeat  the bench metronome
+# The editor's API is the orchestrator — agent #25 of APK:BareMetal/agents.json,
+# on the BareMetal node, not in this stack (see the block below).
+# PATHS: this file is four rungs below the repo root (APK:PODS/POD:databus/
+# DATABUS:Broker:MQTT/Docker/). It moved here from APK:audio:WebPortal/Docker/
+# when that repo became APK:web:Static — the broker is the bus pod's, so the
+# web stacks it includes are ANOTHER POD's folders, `../../../POD:APK/…`.
+# Relative paths resolve against THIS file's directory, not your shell — and an
+# included file's against its own.
+# ⚠️ The colon in APK:PODS is why every bind below uses the long `type: bind`
+#    form — the short form splits source:target:mode on `:`.
+#    AND THE LONG FORM IS ONLY HALF OF IT: compose 2.40 re-serialises a
+#    long-form bind back into that same string unless the mount carries a
+#    `bind:` sub-key, so `up` failed on Portal-Broker with "invalid volume
+#    specification" naming a path it had just rejoined with colons. Every bind
+#    below carries `bind: propagation: rprivate` — the default propagation,
+#    there to select the daemon Mounts API. Do not drop it as noise.
+# ⚠️ SECURITY: every published port below is bound to 127.0.0.1. The bus is not
+#    a passive transport — publishing to the VISA Write topics makes the
+#    orchestrator execute SCPI on real hardware, and the HTTP API can write
+#    panel files. Exposing these on a LAN requires broker authentication + ACL
+#    and auth in front of the HTTP API. Do not widen a mapping on its own.
+
+# ONE PROJECT WITH THE OTHER THREE (`apk-audio`), so the ecosystem containers
+# clump as a single group. The volume carries an explicit `name:` because the
+# project prefix is what makes a volume key unique, and three of the four stacks
+# declare `broker-data`.
+name: apk-audio
+
+# One file per container, one folder per file. `include:` rather than a list of
+# `-f` flags because an included file keeps resolving its OWN relative paths —
+# with `-f` every path in every file resolves against the first file's folder,
+# which is the depth-counting the pod-root stacks exist to end.
+include:
+  - path: "../../../POD:APK/APK:web:Gateway/Docker/docker-compose.yml"
+  - path: "../../../POD:APK/APK:web:Static/Docker/docker-compose.yml"
+  - path: "../../../POD:APK/APK:web:OsApi/Docker/docker-compose.yml"
+  - path: "../../../POD:APK/APK:clock:Heartbeat/Docker/docker-compose.yml"
+
+services:
+  broker:
+    image: eclipse-mosquitto:2.0
+    container_name: Portal-Broker
+    restart: unless-stopped
+    # Loopback-only on the host. Containers reach it as `broker:1883`.
+    # HOST PORTS ARE UNIQUE PER BROKER; CONTAINER PORTS ARE NOT. Three compose
+    # files under APK:PODS/ declare a mosquitto, and while all three
+    # published 1883/9001 only the first started ("port is already allocated").
+    # Storage-Broker keeps 1883/9001 because it is the one MQTT_HOST already
+    # names; the other two are numbered off it:
+    #     Storage-Broker    1883 / 9001      Server:Storage:SQL database
+    #     Broker-Mosquitto  1884 / 9002      Server:Broker:MQTT
+    #     Portal-Broker     1885 / 9003      DATABUS:Broker:MQTT, docker-compose.portal-broker.yml (this one)
+    # ⚠️ ONLY THE HOST SIDE MOVES. The container still listens on 1883/9001 —
+    #    that is what mosquitto_local.conf declares and what a sibling reaches as
+    #    `broker:1883`. Renumber the left half of a mapping and never the right.
+    # ⚠️ THE BROWSER DOES NOT USE THESE. A page reaches this broker as
+    #    same-origin `/mqtt` through the gateway (APK:web:Gateway), which proxies
+    #    `broker:9001` on the compose network — that is what ended the 9001 guess
+    #    that landed on Storage-Broker. Both mappings stay for host-side tools
+    #    and for DockTor's endpoint table (K8/endpoints.sh names 1885/9003).
+    ports:
+      - "127.0.0.1:1885:1883"   # MQTT
+      - "127.0.0.1:9003:9001"   # MQTT over WebSockets (host tools; browsers use /mqtt)
+    volumes:
+      # ANOTHER POD'S FOLDER: every broker config lives in the bus stack,
+      # `DATABUS:Broker:MQTT` under POD:databus — which is now THIS stack, so
+      # `../SRC/` would do; the long spelling is kept because the public-bridge
+      # overlay resolves against whichever base file it rides on. It is
+      # this is the CONTAINER variant — the only one that binds every interface
+      # with allow_anonymous true. What makes that defensible is the 127.0.0.1:
+      # prefix on the mappings above, not anything in the file, so the two move
+      # together or not at all.
+      # ⚠️ `bind:` IS LOAD-BEARING: the long form alone does NOT survive a colon
+      #    in the source (compose 2.40 collapses it back into
+      #    source:target:mode and the daemon refuses). Any bind: sub-key makes
+      #    compose use the Mounts API, where the source is its own field.
+      - type: bind
+        source: "../../../POD:databus/DATABUS:Broker:MQTT/SRC/mosquitto_container.conf"
+        target: /mosquitto/config/mosquitto.conf
+        read_only: true
+        bind:
+          propagation: rprivate
+      - type: volume
+        source: broker-data
+        target: /mosquitto/data
+      # LOGGER STORAGE: APK:Documentation/LOGS on the host.
+      - type: volume
+        source: apk-audio-logs
+        target: /logs
+    environment:
+      - APKAUDIO_LOG_DIR=/logs/Portal-Broker
+    healthcheck:
+      # The orchestrator agents connect at boot; starting them before the broker
+      # accepts connections produces a confusing cascade of retries.
+      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/#", "-C", "1", "-W", "3"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # ⚠️ THERE IS NO `orchestrator:` SERVICE HERE, AND THAT IS THE DECISION.
+  # It used to declare one and it never started once: the BareMetal node
+  # declares the SAME PROGRAM as agent #25 of agents.json, and that node runs
+  # network_mode: host, so its agent binds the host 8000 directly. Every `up`
+  # of this file therefore ended with "address already in use".
+  # TWO DECLARATIONS OF ONE PROGRAM IS NOT A PORT CLASH TO RENUMBER. The two
+  # brokers above were renumbered because two brokers are two buses and both are
+  # real; two orchestrators are one orchestrator written down twice — and worse
+  # than redundant, because both mount and write the SAME
+  # APK:FrontEnd/Gui_Frames, so a WYSIWYG save in one is invisible to the other
+  # panel cache. The node keeps it, and agents.json states its arguments once.
+  # WHAT WENT WITH IT: the Gui_Frames bind (the node has the whole checkout at
+  # /app), NET_RAW/NET_ADMIN/NET_BIND_SERVICE (the node compose grants them),
+  # and the portal-orchestrator:local image.
+  # Do not add the service back without first removing agent #25.
+
+  # THE HEARTBEAT LEFT THIS FILE for its own stack, APK:clock:Heartbeat
+  # (included above), and its own Dockerfile: it built this stack's portal
+  # image — the whole Core workspace and 2.2 GB of Softapps — to run one binary.
+  # Same service name, image tag and container name, so nothing that addresses
+  # `Portal-Heartbeat` notices the move. PLAN-3314.01.
+
+volumes:
+  broker-data:
+    name: apkaudio_broker-data
+  # LOGGER STORAGE — owned by DATABSE:volume:Log STORAGE, which is up first.
+  apk-audio-logs:
+    name: apk-audio-logs
+    external: true

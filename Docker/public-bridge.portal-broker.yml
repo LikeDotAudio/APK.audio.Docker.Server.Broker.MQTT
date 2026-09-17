@@ -1,6 +1,6 @@
 # OPT-IN OVERLAY: Portal-Broker WITH the public bridge to test.mosquitto.org.
 #
-#   docker compose -f 'APK:PODS/POD:APK/APK:audio:WebPortal/Docker/docker-compose.yml' \
+#   docker compose -f 'APK:PODS/POD:databus/DATABUS:Broker:MQTT/Docker/docker-compose.portal-broker.yml' \
 #       -f 'APK:PODS/POD:databus/DATABUS:Broker:MQTT/Docker/public-bridge.portal-broker.yml' up -d broker
 #
 # Without this file the broker is local-only, which is the default since

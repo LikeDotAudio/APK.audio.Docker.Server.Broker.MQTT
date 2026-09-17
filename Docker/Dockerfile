@@ -5,11 +5,11 @@
 # topic value actually MOVED. Everything else about the MQTT stack is mosquitto,
 # an upstream image that needs no recipe.
 # WHY THE CRATE IS NOT IN THIS FOLDER AND MUST NOT BE MOVED HERE: apkaudio-sql
-# is a member of the ComProtocols workspace and the orchestrator depends on it by
-# relative path, and cargo requires a member to live below its workspace root.
-# Hosting is a COMPOSE fact, not a directory fact: this image builds the binary
-# out of the BareMetal tree and runs it here.
-# ⚠️ The build context is the REPO ROOT (`context: ../..`), so every COPY below
+# is its own stack repo, APK:PODS/POD:APK/APK:plugin:SQL (source in SRC/), a
+# member of the plugin workspace (APK:plugins:Build/SRC), and the orchestrator
+# depends on it by relative path. Hosting is a COMPOSE fact, not a directory
+# fact: this image builds the binary out of that stack and runs it here.
+# ⚠️ The build context is the REPO ROOT (`context: ../../../..`), so every COPY below
 #    is repo-root-relative.
 
 # ---------- build ----------
@@ -32,27 +32,61 @@ ENV CARGO_TARGET_DIR=/src/target
 
 COPY rust-toolchain.toml ./
 
-# THE NODE TREE WHOLE, TO ONE COLON-FREE ROOT. This used to be three narrow
-# COPYs, and all three went stale in one commit when `backend/` dissolved — the
-# build died on the first with a path and not a crate, minutes into the stage.
+# THE WHOLE PLUGIN WORKSPACE, AT THE PATHS IT HAS IN A CHECKOUT. apkaudio-sql
+# is a member of APK:plugins:Build/SRC/Cargo.toml, and cargo resolves all of a
+# workspace's members before it compiles one, so a tree with only
+# APK:plugin:SQL/SRC in it does not build. `-p apkaudio-sql` below is what keeps
+# the COMPILE down to one crate. Each member is its own stack repo at the pod
+# root, one COPY per SRC/ (a directory source copies its CONTENTS). The list is
+# APK:plugins:Build/Docker/Dockerfile's; keep the two in step.
 # The destination MIRRORS the source, which makes the depth correct rather than
-# lucky: Protocol-sql/Cargo.toml reaches the contracts crate as
-# ../contracts/rust, and inside the image that resolves the same way it does in
-# a checkout. The sibling recipe in APK:BareMetal/Dockerfile carries the same
-# single COPY; keep the two in step.
-# WHOLE WORKSPACE, NOT JUST Protocol-sql: the workspace Cargo.toml resolves all
-# 24 members, so a tree with one crate in it does not build. `-p apkaudio-sql`
-# below is what keeps the COMPILE down to one crate.
-# contracts/tokens rides along and must: the contracts crate compiles the brand
-# token in with include_str!, and tokens/ is a SIBLING of rust/.
+# lucky: every member reaches contracts as `…/APK:BareMetal/SRC/contracts/rust`.
+# In a checkout that is a SYMLINK to <repo>/contracts, which COPY would carry as
+# a link pointing out of the image, so the two directories the crate needs are
+# copied as REAL paths to the place the link names. contracts/tokens rides along
+# and must: the contracts crate compiles the brand token in with include_str!.
 # JSON-array form because the tree contains directories with spaces. The cost is
 # bounded by the context-root .dockerignore.
-COPY ["APK:PODS/POD:APK/APK:BareMetal/SRC", "./APK:DOCKERS/APK:BareMetal/SRC"]
-COPY ["contracts", "./contracts"]
+COPY ["contracts/rust",   "./APK:PODS/POD:APK/APK:BareMetal/SRC/contracts/rust"]
+COPY ["contracts/tokens", "./APK:PODS/POD:APK/APK:BareMetal/SRC/contracts/tokens"]
+COPY ["APK:PODS/POD:APK/APK:lib:MAC_LOOKUP/SRC",    "./APK:PODS/POD:APK/APK:lib:MAC_LOOKUP/SRC"]
+COPY ["APK:PODS/POD:APK/APK:lib:EMBER/SRC",         "./APK:PODS/POD:APK/APK:lib:EMBER/SRC"]
+COPY ["APK:PODS/POD:APK/APK:lib:MQTT/SRC",          "./APK:PODS/POD:APK/APK:lib:MQTT/SRC"]
+COPY ["APK:PODS/POD:APK/APK:lib:NCP/SRC",           "./APK:PODS/POD:APK/APK:lib:NCP/SRC"]
+COPY ["APK:PODS/POD:APK/APK:lib:SMPTE2138/SRC",     "./APK:PODS/POD:APK/APK:lib:SMPTE2138/SRC"]
+COPY ["APK:PODS/POD:APK/APK:lib:SNMP/SRC",          "./APK:PODS/POD:APK/APK:lib:SNMP/SRC"]
+COPY ["APK:PODS/POD:APK/APK:data:INSTRUMENTS/SRC",  "./APK:PODS/POD:APK/APK:data:INSTRUMENTS/SRC"]
+COPY ["APK:PODS/POD:APK/APK:data:ESP32/SRC",        "./APK:PODS/POD:APK/APK:data:ESP32/SRC"]
+COPY ["APK:PODS/POD:APK/APK:data:NETWORK/SRC",      "./APK:PODS/POD:APK/APK:data:NETWORK/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:AES70/SRC",      "./APK:PODS/POD:APK/APK:plugin:AES70/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:DANTE/SRC",      "./APK:PODS/POD:APK/APK:plugin:DANTE/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:MILAN/SRC",      "./APK:PODS/POD:APK/APK:plugin:MILAN/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:SOUNDCARD_IN/SRC",  "./APK:PODS/POD:APK/APK:plugin:SOUNDCARD_IN/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:SOUNDCARD_OUT/SRC", "./APK:PODS/POD:APK/APK:plugin:SOUNDCARD_OUT/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:PTP/SRC",        "./APK:PODS/POD:APK/APK:plugin:PTP/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:DNSSD/SRC",      "./APK:PODS/POD:APK/APK:plugin:DNSSD/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:PRINTERS/SRC",   "./APK:PODS/POD:APK/APK:plugin:PRINTERS/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:RAVENNA/SRC",    "./APK:PODS/POD:APK/APK:plugin:RAVENNA/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:SAP/SRC",        "./APK:PODS/POD:APK/APK:plugin:SAP/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:APPLETV/SRC",    "./APK:PODS/POD:APK/APK:plugin:APPLETV/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:CHROMECAST/SRC", "./APK:PODS/POD:APK/APK:plugin:CHROMECAST/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:PLAYSTATION/SRC", "./APK:PODS/POD:APK/APK:plugin:PLAYSTATION/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:NETBOX/SRC",     "./APK:PODS/POD:APK/APK:plugin:NETBOX/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:NETGEAR/SRC",    "./APK:PODS/POD:APK/APK:plugin:NETGEAR/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:TRENDNET/SRC",   "./APK:PODS/POD:APK/APK:plugin:TRENDNET/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:MIDI/SRC",       "./APK:PODS/POD:APK/APK:plugin:MIDI/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:NMOS/SRC",       "./APK:PODS/POD:APK/APK:plugin:NMOS/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:NMOS_CONTROL/SRC", "./APK:PODS/POD:APK/APK:plugin:NMOS_CONTROL/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:OSC/SRC",        "./APK:PODS/POD:APK/APK:plugin:OSC/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:SQL/SRC",        "./APK:PODS/POD:APK/APK:plugin:SQL/SRC"]
+COPY ["APK:PODS/POD:APK/APK:plugin:VISA/SRC",       "./APK:PODS/POD:APK/APK:plugin:VISA/SRC"]
+# Last, because it is the one that names all the others: the workspace
+# manifest, the lockfile and RUNNER (apk-plugin-runner).
+COPY ["APK:PODS/POD:APK/APK:plugins:Build/SRC",     "./APK:PODS/POD:APK/APK:plugins:Build/SRC"]
 COPY ["APK:PODS/POD:database/DATABASE:server:SQL", "./APK:DOCKERS/DATABASE:server:SQL"]
 
 RUN cargo build --release \
-      --manifest-path "APK:DOCKERS/APK:BareMetal/SRC/Cargo.toml" \
+      --manifest-path "APK:PODS/POD:APK/APK:plugins:Build/SRC/Cargo.toml" \
       -p apkaudio-sql --bin sql-capture
 
 # ---------- runtime ----------
@@ -75,7 +109,7 @@ COPY --from=build /src/target/release/sql-capture /usr/local/bin/
 #    Left to the default the binary reads a missing file, `enabled` comes back
 #    false, and it exits 0 having captured nothing — a silent no-op that looks
 #    exactly like a quiet bus. compose passes --config /app/config.ini.
-COPY APK:PODS/POD:APK/APK:BareMetal/SRC/PLUGINS/PLUGIN:protocol:SQL/config.ini /app/config.ini
+COPY ["APK:PODS/POD:APK/APK:plugin:SQL/SRC/config.ini", "/app/config.ini"]
 
 # NO CREDENTIALS ARE BAKED IN: the six APK_SQL_* and two APK_MQTT_* names arrive
 # from the environment at run time, never from config.ini, which the

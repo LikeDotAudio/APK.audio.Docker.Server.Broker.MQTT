@@ -6,7 +6,8 @@
 # it changed from — but only ever in-process inside the orchestrator. Here it is
 # a container beside the broker it listens to.
 # ⚠️ THIS IS NOT A SECOND HOUSE BROKER: Server:Storage:SQL database and
-#    APK:audio:WebPortal each start a mosquitto of their own. Start this stack
+#    the portal broker (docker-compose.portal-broker.yml beside this file) each
+#    start a mosquitto of their own. Start this stack
 #    when the bus is what you are working on; otherwise set BROKER_HOST at the
 #    bottom and run the capture against a broker that is already up.
 # ⚠️ SECURITY: allow_anonymous true and a loopback bind are a PAIR.
@@ -44,7 +45,7 @@ services:
     # 1883/9001 because it is the one MQTT_HOST already names:
     #     Storage-Broker    1883 / 9001      Server:Storage:SQL database
     #     Broker-Mosquitto  1884 / 9002      Server:Broker:MQTT      (this one)
-    #     Portal-Broker     1885 / 9003      APK:audio:WebPortal
+    #     Portal-Broker     1885 / 9003      docker-compose.portal-broker.yml
     # ⚠️ ONLY THE HOST SIDE MOVES: the container still listens on 1883/9001, and
     #    a sibling service reaches it as `mosquitto:1883`.
     ports:
