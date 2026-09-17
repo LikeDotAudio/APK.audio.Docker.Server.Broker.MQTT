@@ -1,0 +1,42 @@
+# OPT-IN OVERLAY: Portal-Broker WITH the public bridge to test.mosquitto.org.
+#
+#   docker compose -f 'APK:PODS/POD:APK/APK:audio:WebPortal/Docker/docker-compose.yml' \
+#       -f 'APK:PODS/POD:databus/DATABUS:Broker:MQTT/Docker/public-bridge.portal-broker.yml' up -d broker
+#
+# Without this file the broker is local-only, which is the default since
+# PLAN-3313.01. What crosses, and why it was decided, is written out in
+# SRC/mosquitto_public_bridge.conf -- read it before turning this on.
+#
+# HOW: mosquitto has `include_dir` and no single-file include, so this swaps the
+# broker's config for a one-line entry that includes conf.d/, and puts the
+# stack's usual config and the bridge in there side by side. Compose merges
+# volumes BY TARGET, so the first bind below replaces the base file's mount of
+# /mosquitto/config/mosquitto.conf rather than adding a second one.
+#
+# ⚠️ PATHS ARE RELATIVE TO THE BASE FILE, not to this one: compose resolves
+#    every -f against the first file's directory. All three broker stacks sit at
+#    APK:PODS/POD:<pod>/<stack>/Docker/, so `../../../POD:databus/...` lands on
+#    the same folder from each of them.
+# ⚠️ `bind:` IS LOAD-BEARING for the same reason as in the base files: the long
+#    form alone does not survive a colon in the source.
+services:
+  broker:
+    volumes:
+      - type: bind
+        source: "../../../POD:databus/DATABUS:Broker:MQTT/SRC/mosquitto_public_bridge_entry.conf"
+        target: /mosquitto/config/mosquitto.conf
+        read_only: true
+        bind:
+          propagation: rprivate
+      - type: bind
+        source: "../../../POD:databus/DATABUS:Broker:MQTT/SRC/mosquitto_container.conf"
+        target: /mosquitto/config/conf.d/10-bench.conf
+        read_only: true
+        bind:
+          propagation: rprivate
+      - type: bind
+        source: "../../../POD:databus/DATABUS:Broker:MQTT/SRC/mosquitto_public_bridge.conf"
+        target: /mosquitto/config/conf.d/20-public-bridge.conf
+        read_only: true
+        bind:
+          propagation: rprivate
