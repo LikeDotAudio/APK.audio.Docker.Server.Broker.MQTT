@@ -1,19 +1,19 @@
 # APK.audio — the documented way to start the system.
-#     python3 'APK:PODS/POD:APK/APK:web:Static/SRC/launcher/launch.py'   # preflight + start + wait + open browser
+#     python3 'APK:PODS/POD:APK_THIN/APK:web:Frontend-Assets/SRC/launcher/launch.py'   # preflight + start + wait + open browser
 #     docker compose -f 'APK:PODS/POD:databus/DATABUS:Broker:MQTT/Docker/docker-compose.portal-broker.yml' up
 # Then open https://apk.local/ (the editor) or https://apk.local/APK:OS/ (the
 # OS) — the gateway, which is ONE origin for both APIs, the bus and DockTor.
 # THIS FILE DECLARES ONLY THE BROKER. Every other container of the web tier is
 # its own stack at the pod root, pulled in by `include:` below (PLAN-3314.01):
-#     APK:web:Gateway      Caddy — the one published port, auth on every write
-#     APK:web:Static       nginx over SRC/APK:FrontEnd, SRC/APK:OS and the Softapps
+#     APK:web:Traffic-Router      Caddy — the one published port, auth on every write
+#     APK:web:Frontend-Assets       nginx over SRC/APK:FrontEnd, SRC/APK:OS and the Softapps
 #     APK:web:OsApi        SRC/server.py, the OS's API, on the bridge
 #     APK:clock:Heartbeat  the bench metronome
 # The editor's API is the orchestrator — agent #25 of APK:BareMetal/agents.json,
 # on the BareMetal node, not in this stack (see the block below).
 # PATHS: this file is four rungs below the repo root (APK:PODS/POD:databus/
 # DATABUS:Broker:MQTT/Docker/). It moved here from APK:audio:WebPortal/Docker/
-# when that repo became APK:web:Static — the broker is the bus pod's, so the
+# when that repo became APK:web:Frontend-Assets — the broker is the bus pod's, so the
 # web stacks it includes are ANOTHER POD's folders, `../../../POD:APK/…`.
 # Relative paths resolve against THIS file's directory, not your shell — and an
 # included file's against its own.
@@ -42,10 +42,10 @@ name: apk-audio
 # with `-f` every path in every file resolves against the first file's folder,
 # which is the depth-counting the pod-root stacks exist to end.
 include:
-  - path: "../../../POD:APK/APK:web:Gateway/Docker/docker-compose.yml"
-  - path: "../../../POD:APK/APK:web:Static/Docker/docker-compose.yml"
-  - path: "../../../POD:APK/APK:web:OsApi/Docker/docker-compose.yml"
-  - path: "../../../POD:APK/APK:clock:Heartbeat/Docker/docker-compose.yml"
+  - path: "../../../POD:APK_THIN/APK:web:Traffic-Router/Docker/docker-compose.yml"
+  - path: "../../../POD:APK_THIN/APK:web:Frontend-Assets/Docker/docker-compose.yml"
+  - path: "../../../POD:APK_THIN/APK:web:OsApi/Docker/docker-compose.yml"
+  - path: "../../../POD:APK_THICK/APK:clock:Heartbeat/Docker/docker-compose.yml"
 
 services:
   broker:
@@ -65,7 +65,7 @@ services:
     #    that is what mosquitto_local.conf declares and what a sibling reaches as
     #    `broker:1883`. Renumber the left half of a mapping and never the right.
     # ⚠️ THE BROWSER DOES NOT USE THESE. A page reaches this broker as
-    #    same-origin `/mqtt` through the gateway (APK:web:Gateway), which proxies
+    #    same-origin `/mqtt` through the gateway (APK:web:Traffic-Router), which proxies
     #    `broker:9001` on the compose network — that is what ended the 9001 guess
     #    that landed on Storage-Broker. Both mappings stay for host-side tools
     #    and for DockTor's endpoint table (K8/endpoints.sh names 1885/9003).
