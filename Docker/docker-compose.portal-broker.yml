@@ -46,68 +46,10 @@ include:
   - path: "../../../POD:APK_THIN/APK:web:Frontend-Assets/Docker/docker-compose.yml"
   - path: "../../../POD:APK_THIN/APK:web:OsApi/Docker/docker-compose.yml"
   - path: "../../../POD:APK_THICK/APK:clock:Heartbeat/Docker/docker-compose.yml"
+  - path: "./docker-compose.yml"
 
-services:
-  broker:
-    image: eclipse-mosquitto:2.0
-    container_name: Portal-Broker
-    restart: unless-stopped
-    # Loopback-only on the host. Containers reach it as `broker:1883`.
-    # HOST PORTS ARE UNIQUE PER BROKER; CONTAINER PORTS ARE NOT. Three compose
-    # files under APK:PODS/ declare a mosquitto, and while all three
-    # published 1883/9001 only the first started ("port is already allocated").
-    # Storage-Broker keeps 1883/9001 because it is the one MQTT_HOST already
-    # names; the other two are numbered off it:
-    #     Storage-Broker    1883 / 9001      Server:Storage:SQL database
-    #     Broker-Mosquitto  1884 / 9002      Server:Broker:MQTT
-    #     Portal-Broker     1885 / 9003      DATABUS:Broker:MQTT, docker-compose.portal-broker.yml (this one)
-    # ⚠️ ONLY THE HOST SIDE MOVES. The container still listens on 1883/9001 —
-    #    that is what mosquitto_local.conf declares and what a sibling reaches as
-    #    `broker:1883`. Renumber the left half of a mapping and never the right.
-    # ⚠️ THE BROWSER DOES NOT USE THESE. A page reaches this broker as
-    #    same-origin `/mqtt` through the gateway (APK:web:Traffic-Router), which proxies
-    #    `broker:9001` on the compose network — that is what ended the 9001 guess
-    #    that landed on Storage-Broker. Both mappings stay for host-side tools
-    #    and for DockTor's endpoint table (K8/endpoints.sh names 1885/9003).
-    ports:
-      - "127.0.0.1:1885:1883"   # MQTT
-      - "127.0.0.1:9003:9001"   # MQTT over WebSockets (host tools; browsers use /mqtt)
-    volumes:
-      # ANOTHER POD'S FOLDER: every broker config lives in the bus stack,
-      # `DATABUS:Broker:MQTT` under POD:databus — which is now THIS stack, so
-      # `../SRC/` would do; the long spelling is kept because the public-bridge
-      # overlay resolves against whichever base file it rides on. It is
-      # this is the CONTAINER variant — the only one that binds every interface
-      # with allow_anonymous true. What makes that defensible is the 127.0.0.1:
-      # prefix on the mappings above, not anything in the file, so the two move
-      # together or not at all.
-      # ⚠️ `bind:` IS LOAD-BEARING: the long form alone does NOT survive a colon
-      #    in the source (compose 2.40 collapses it back into
-      #    source:target:mode and the daemon refuses). Any bind: sub-key makes
-      #    compose use the Mounts API, where the source is its own field.
-      - type: bind
-        source: "../../../POD:databus/DATABUS:Broker:MQTT/SRC/mosquitto_container.conf"
-        target: /mosquitto/config/mosquitto.conf
-        read_only: true
-        bind:
-          propagation: rprivate
-      - type: volume
-        source: broker-data
-        target: /mosquitto/data
-      # LOGGER STORAGE: APK:Documentation/LOGS on the host.
-      - type: volume
-        source: apk-audio-logs
-        target: /logs
-    environment:
-      - APKAUDIO_LOG_DIR=/logs/Portal-Broker
-    healthcheck:
-      # The orchestrator agents connect at boot; starting them before the broker
-      # accepts connections produces a confusing cascade of retries.
-      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/#", "-C", "1", "-W", "3"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-      start_period: 5s
+# The single unified broker is declared in docker-compose.yml (Broker-Mosquitto).
+# Portal-Broker has been decommissioned so the portal and the rest of the bench share the same bus.
 
   # ⚠️ THERE IS NO `orchestrator:` SERVICE HERE, AND THAT IS THE DECISION.
   # It used to declare one and it never started once: the BareMetal node
@@ -130,11 +72,3 @@ services:
   # image — the whole Core workspace and 2.2 GB of Softapps — to run one binary.
   # Same service name, image tag and container name, so nothing that addresses
   # `Portal-Heartbeat` notices the move. PLAN-3314.01.
-
-volumes:
-  broker-data:
-    name: apkaudio_broker-data
-  # LOGGER STORAGE — owned by DATABSE:volume:Log STORAGE, which is up first.
-  apk-audio-logs:
-    name: apk-audio-logs
-    external: true

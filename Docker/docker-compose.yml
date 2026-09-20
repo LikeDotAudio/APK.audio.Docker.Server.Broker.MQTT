@@ -49,8 +49,16 @@ services:
     # ⚠️ ONLY THE HOST SIDE MOVES: the container still listens on 1883/9001, and
     #    a sibling service reaches it as `mosquitto:1883`.
     ports:
-      - "127.0.0.1:1884:1883"   # native MQTT
-      - "127.0.0.1:9002:9001"   # MQTT over WebSockets, for a browser tab
+      - "1883:1883"   # native MQTT
+      - "9001:9001"   # MQTT over WebSockets, for a browser tab
+    networks:
+      default:
+        aliases:
+          - mqtt
+          - broker
+          - mosquitto
+          - Storage-Broker
+          - Portal-Broker
     volumes:
       # LONG FORM, not "./mosquitto_local.conf:/mosquitto/…": the short form
       # splits on `:` and the source contains two, so docker refuses with "too
