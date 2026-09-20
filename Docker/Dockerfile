@@ -6,7 +6,7 @@
 # an upstream image that needs no recipe.
 # WHY THE CRATE IS NOT IN THIS FOLDER AND MUST NOT BE MOVED HERE: apkaudio-sql
 # is its own stack repo, APK:PODS/POD:APK_THICK/APK:plugin:SQL (source in SRC/), a
-# member of the plugin workspace (APK:plugins:Build/SRC), and the orchestrator
+# member of the plugin workspace (APK:discovery/SRC), and the orchestrator
 # depends on it by relative path. Hosting is a COMPOSE fact, not a directory
 # fact: this image builds the binary out of that stack and runs it here.
 # ⚠️ The build context is the REPO ROOT (`context: ../../../..`), so every COPY below
@@ -33,12 +33,12 @@ ENV CARGO_TARGET_DIR=/src/target
 COPY rust-toolchain.toml ./
 
 # THE WHOLE PLUGIN WORKSPACE, AT THE PATHS IT HAS IN A CHECKOUT. apkaudio-sql
-# is a member of APK:plugins:Build/SRC/Cargo.toml, and cargo resolves all of a
+# is a member of APK:discovery/SRC/Cargo.toml, and cargo resolves all of a
 # workspace's members before it compiles one, so a tree with only
 # APK:plugin:SQL/SRC in it does not build. `-p apkaudio-sql` below is what keeps
 # the COMPILE down to one crate. Each member is its own stack repo at the pod
 # root, one COPY per SRC/ (a directory source copies its CONTENTS). The list is
-# APK:plugins:Build/Docker/Dockerfile's; keep the two in step.
+# APK:discovery/Docker/Dockerfile's; keep the two in step.
 # The destination MIRRORS the source, which makes the depth correct rather than
 # lucky: every member reaches contracts as `…/APK:BareMetal/SRC/contracts/rust`.
 # In a checkout that is a SYMLINK to <repo>/contracts, which COPY would carry as
@@ -82,11 +82,11 @@ COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SQL/SRC",        "./APK:PODS
 COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:VISA/SRC",       "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:VISA/SRC"]
 # Last, because it is the one that names all the others: the workspace
 # manifest, the lockfile and RUNNER (apk-plugin-runner).
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugins:Build/SRC",     "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugins:Build/SRC"]
+COPY ["APK:PODS/POD:APK_THICK/APK:discovery/SRC",     "./APK:PODS/POD:APK_THICK/APK:discovery/SRC"]
 COPY ["APK:PODS/POD:database/DATABASE:server:SQL", "./APK:DOCKERS/DATABASE:server:SQL"]
 
 RUN cargo build --release \
-      --manifest-path "APK:PODS/POD:APK_THICK/APK:plugin/APK:plugins:Build/SRC/Cargo.toml" \
+      --manifest-path "APK:PODS/POD:APK_THICK/APK:discovery/SRC/Cargo.toml" \
       -p apkaudio-sql --bin sql-capture
 
 # ---------- runtime ----------
