@@ -42,10 +42,10 @@ name: apk-audio
 # with `-f` every path in every file resolves against the first file's folder,
 # which is the depth-counting the pod-root stacks exist to end.
 include:
-  - path: "../../../POD:APK_THIN/APK:web:Traffic-Router/Docker/docker-compose.yml"
-  - path: "../../../POD:APK_THIN/APK:web:Frontend-Assets/Docker/docker-compose.yml"
-  - path: "../../../POD:APK_THIN/APK:web:OsApi/Docker/docker-compose.yml"
-  - path: "../../../POD:APK_THICK/APK:clock:Heartbeat/Docker/docker-compose.yml"
+  - path: "../../../POD:THIN/web:Traffic-Router/Docker/docker-compose.yml"
+  - path: "../../../POD:THIN/web:Frontend-Assets/Docker/docker-compose.yml"
+  - path: "../../../POD:THIN/web:OsApi/Docker/docker-compose.yml"
+  - path: "../../../POD:THICK/clock:Heartbeat/Docker/docker-compose.yml"
   - path: "./docker-compose.yml"
 
 # The single unified broker is declared in docker-compose.yml (Broker-Mosquitto).

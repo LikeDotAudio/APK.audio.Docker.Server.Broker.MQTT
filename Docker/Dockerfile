@@ -47,46 +47,46 @@ COPY rust-toolchain.toml ./
 # and must: the contracts crate compiles the brand token in with include_str!.
 # JSON-array form because the tree contains directories with spaces. The cost is
 # bounded by the context-root .dockerignore.
-COPY ["contracts/rust",   "./APK:PODS/POD:APK_THICK/APK:BareMetal/SRC/contracts/rust"]
-COPY ["contracts/tokens", "./APK:PODS/POD:APK_THICK/APK:BareMetal/SRC/contracts/tokens"]
-COPY ["APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:MAC_LOOKUP/SRC",    "./APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:MAC_LOOKUP/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:EMBER/SRC",         "./APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:EMBER/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:MQTT/SRC",          "./APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:MQTT/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:NCP/SRC",           "./APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:NCP/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:SMPTE2138/SRC",     "./APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:SMPTE2138/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:SNMP/SRC",          "./APK:PODS/POD:APK_THICK/APK:LIBRARY/APK:lib:SNMP/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:DATA/APK:data:INSTRUMENTS/SRC",  "./APK:PODS/POD:APK_THICK/APK:DATA/APK:data:INSTRUMENTS/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:DATA/APK:data:ESP32/SRC",        "./APK:PODS/POD:APK_THICK/APK:DATA/APK:data:ESP32/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:DATA/APK:data:NETWORK/SRC",      "./APK:PODS/POD:APK_THICK/APK:DATA/APK:data:NETWORK/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:AES70/SRC",      "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:AES70/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:DANTE/SRC",      "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:DANTE/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:MILAN/SRC",      "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:MILAN/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SOUNDCARD_IN/SRC",  "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SOUNDCARD_IN/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SOUNDCARD_OUT/SRC", "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SOUNDCARD_OUT/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:PTP/SRC",        "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:PTP/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:DNSSD/SRC",      "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:DNSSD/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:PRINTERS/SRC",   "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:PRINTERS/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:RAVENNA/SRC",    "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:RAVENNA/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SAP/SRC",        "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SAP/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:APPLETV/SRC",    "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:APPLETV/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:CHROMECAST/SRC", "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:CHROMECAST/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:PLAYSTATION/SRC", "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:PLAYSTATION/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:NETBOX/SRC",     "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:NETBOX/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:NETGEAR/SRC",    "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:NETGEAR/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:TRENDNET/SRC",   "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:TRENDNET/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:MIDI/SRC",       "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:MIDI/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:NMOS/SRC",       "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:NMOS/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:NMOS_CONTROL/SRC", "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:NMOS_CONTROL/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:OSC/SRC",        "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:OSC/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SQL/SRC",        "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SQL/SRC"]
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:VISA/SRC",       "./APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:VISA/SRC"]
+COPY ["contracts/rust",   "./PODS/POD:THICK/BareMetal/SRC/contracts/rust"]
+COPY ["contracts/tokens", "./PODS/POD:THICK/BareMetal/SRC/contracts/tokens"]
+COPY ["PODS/POD:THICK/LIBRARY/lib:MAC_LOOKUP/SRC",    "./PODS/POD:THICK/LIBRARY/lib:MAC_LOOKUP/SRC"]
+COPY ["PODS/POD:THICK/LIBRARY/lib:EMBER/SRC",         "./PODS/POD:THICK/LIBRARY/lib:EMBER/SRC"]
+COPY ["PODS/POD:THICK/LIBRARY/lib:MQTT/SRC",          "./PODS/POD:THICK/LIBRARY/lib:MQTT/SRC"]
+COPY ["PODS/POD:THICK/LIBRARY/lib:NCP/SRC",           "./PODS/POD:THICK/LIBRARY/lib:NCP/SRC"]
+COPY ["PODS/POD:THICK/LIBRARY/lib:SMPTE2138/SRC",     "./PODS/POD:THICK/LIBRARY/lib:SMPTE2138/SRC"]
+COPY ["PODS/POD:THICK/LIBRARY/lib:SNMP/SRC",          "./PODS/POD:THICK/LIBRARY/lib:SNMP/SRC"]
+COPY ["PODS/POD:THICK/INSTRUMENTS",                     "./PODS/POD:THICK/INSTRUMENTS"]
+COPY ["PODS/POD:THICK/DATA/data:ESP32/SRC",        "./PODS/POD:THICK/DATA/data:ESP32/SRC"]
+COPY ["PODS/POD:THICK/DATA/data:NETWORK/SRC",      "./PODS/POD:THICK/DATA/data:NETWORK/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:AES70/SRC",      "./PODS/POD:THICK/plugin/plugin:AES70/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:DANTE/SRC",      "./PODS/POD:THICK/plugin/plugin:DANTE/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:MILAN/SRC",      "./PODS/POD:THICK/plugin/plugin:MILAN/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:SOUNDCARD_IN/SRC",  "./PODS/POD:THICK/plugin/plugin:SOUNDCARD_IN/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:SOUNDCARD_OUT/SRC", "./PODS/POD:THICK/plugin/plugin:SOUNDCARD_OUT/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:PTP/SRC",        "./PODS/POD:THICK/plugin/plugin:PTP/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:DNSSD/SRC",      "./PODS/POD:THICK/plugin/plugin:DNSSD/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:PRINTERS/SRC",   "./PODS/POD:THICK/plugin/plugin:PRINTERS/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:RAVENNA/SRC",    "./PODS/POD:THICK/plugin/plugin:RAVENNA/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:SAP/SRC",        "./PODS/POD:THICK/plugin/plugin:SAP/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:APPLETV/SRC",    "./PODS/POD:THICK/plugin/plugin:APPLETV/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:CHROMECAST/SRC", "./PODS/POD:THICK/plugin/plugin:CHROMECAST/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:PLAYSTATION/SRC", "./PODS/POD:THICK/plugin/plugin:PLAYSTATION/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:NETBOX/SRC",     "./PODS/POD:THICK/plugin/plugin:NETBOX/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:NETGEAR/SRC",    "./PODS/POD:THICK/plugin/plugin:NETGEAR/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:TRENDNET/SRC",   "./PODS/POD:THICK/plugin/plugin:TRENDNET/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:MIDI/SRC",       "./PODS/POD:THICK/plugin/plugin:MIDI/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:NMOS/SRC",       "./PODS/POD:THICK/plugin/plugin:NMOS/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:NMOS_CONTROL/SRC", "./PODS/POD:THICK/plugin/plugin:NMOS_CONTROL/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:OSC/SRC",        "./PODS/POD:THICK/plugin/plugin:OSC/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:SQL/SRC",        "./PODS/POD:THICK/plugin/plugin:SQL/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:VISA/SRC",       "./PODS/POD:THICK/plugin/plugin:VISA/SRC"]
 # Last, because it is the one that names all the others: the workspace
 # manifest, the lockfile and RUNNER (apk-plugin-runner).
-COPY ["APK:PODS/POD:APK_THICK/APK:discovery/SRC",     "./APK:PODS/POD:APK_THICK/APK:discovery/SRC"]
-COPY ["APK:PODS/POD:database/DATABASE:server:SQL", "./APK:DOCKERS/DATABASE:server:SQL"]
+COPY ["PODS/POD:THICK/discovery/SRC",     "./PODS/POD:THICK/discovery/SRC"]
+COPY ["PODS/POD:database/DATABASE:server:SQL", "./DOCKERS/DATABASE:server:SQL"]
 
 RUN cargo build --release \
-      --manifest-path "APK:PODS/POD:APK_THICK/APK:discovery/SRC/Cargo.toml" \
+      --manifest-path "PODS/POD:THICK/discovery/SRC/Cargo.toml" \
       -p apkaudio-sql --bin sql-capture
 
 # ---------- runtime ----------
@@ -109,7 +109,7 @@ COPY --from=build /src/target/release/sql-capture /usr/local/bin/
 #    Left to the default the binary reads a missing file, `enabled` comes back
 #    false, and it exits 0 having captured nothing — a silent no-op that looks
 #    exactly like a quiet bus. compose passes --config /app/config.ini.
-COPY ["APK:PODS/POD:APK_THICK/APK:plugin/APK:plugin:SQL/SRC/config.ini", "/app/config.ini"]
+COPY ["PODS/POD:THICK/plugin/plugin:SQL/SRC/config.ini", "/app/config.ini"]
 
 # NO CREDENTIALS ARE BAKED IN: the six APK_SQL_* and two APK_MQTT_* names arrive
 # from the environment at run time, never from config.ini, which the

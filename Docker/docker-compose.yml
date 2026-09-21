@@ -102,7 +102,7 @@ services:
       # resolved under it, which is the `lstat .../APK:PODS/APK:PODS` every
       # mount of this stack failed on.
       context: "../../../.."                                    # repo root
-      dockerfile: "APK:PODS/POD:databus/DATABUS:Broker:MQTT/Docker/Dockerfile"  # relative to the context
+      dockerfile: "PODS/POD:databus/DATABUS:Broker:MQTT/Docker/Dockerfile"  # relative to the context
     image: broker-sqlcapture:local
     container_name: Broker-SqlCapture
     restart: unless-stopped
