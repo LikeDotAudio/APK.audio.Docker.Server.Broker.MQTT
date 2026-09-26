@@ -1,5 +1,5 @@
 # APK.audio — host-networking overlay.
-#     python3 'APK:PODS/POD:APK_THIN/APK:web:Frontend-Assets/SRC/launcher/launch.py'   (host networking is its default)
+#     python3 'PODS/POD:THIN/web:Frontend-Assets/SRC/launcher/launch.py'   (host networking is its default)
 #     docker compose -f '…/DATABUS:Broker:MQTT/Docker/docker-compose.portal-broker.yml' \
 #                    -f '…/DATABUS:Broker:MQTT/Docker/docker-compose.portal-broker.host.yml' up
 # WHY IT EXISTS: the default bridge NATs the containers onto 172.20.0.0/16.
@@ -20,8 +20,15 @@
 #    others.
 
 services:
-  broker:
+  # KEYED `mosquitto`, the key the included docker-compose.yml gives the one
+  # broker (aliased `broker` on the bridge). This said `broker:` after that
+  # service was renamed, so the overlay declared a second service with no image
+  # and every `config` of the host stack failed (found 2026-09-25, PLAN-3314.01).
+  mosquitto:
     network_mode: host
+    # Host mode and a network alias are mutually exclusive; the aliases are what
+    # the bridge siblings use, and their own host overlays re-point them.
+    networks: !reset {}
     # The AUTHENTICATED config, deliberately: host mode removes the port
     # mapping, and the mapping is the only thing that makes
     # mosquitto_container.conf allow_anonymous true defensible, so the container
@@ -57,7 +64,7 @@ services:
     ports: !reset []
 
   # THE HEARTBEAT'S HALF OF THIS OVERLAY MOVED WITH IT, to
-  # APK:clock:Heartbeat/Docker/docker-compose.host.yml, and the gateway's and
+  # POD:THICK/clock:Heartbeat/Docker/docker-compose.host.yml, and the gateway's and
   # os-api's live beside their own files too. launch.py passes all of them with
   # this one; by hand, add each `-f` after this file. Moving the broker onto the
   # host stack without them leaves every sibling asking a `broker` name that

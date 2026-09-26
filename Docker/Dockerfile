@@ -62,6 +62,7 @@ COPY ["PODS/POD:THICK/plugin/plugin:AES67/SRC",      "./PODS/POD:THICK/plugin/pl
 COPY ["PODS/POD:THICK/plugin/plugin:AES70/SRC",      "./PODS/POD:THICK/plugin/plugin:AES70/SRC"]
 COPY ["PODS/POD:THICK/plugin/plugin:DANTE/SRC",      "./PODS/POD:THICK/plugin/plugin:DANTE/SRC"]
 COPY ["PODS/POD:THICK/plugin/plugin:MILAN/SRC",      "./PODS/POD:THICK/plugin/plugin:MILAN/SRC"]
+COPY ["PODS/POD:THICK/plugin/plugin:PING/SRC",       "./PODS/POD:THICK/plugin/plugin:PING/SRC"]
 COPY ["PODS/POD:THICK/plugin/plugin:SOUNDCARD_IN/SRC",  "./PODS/POD:THICK/plugin/plugin:SOUNDCARD_IN/SRC"]
 COPY ["PODS/POD:THICK/plugin/plugin:SOUNDCARD_OUT/SRC", "./PODS/POD:THICK/plugin/plugin:SOUNDCARD_OUT/SRC"]
 COPY ["PODS/POD:THICK/plugin/plugin:PTP/SRC",        "./PODS/POD:THICK/plugin/plugin:PTP/SRC"]
