@@ -1,14 +1,17 @@
-# APK:PODS/Server:Broker:MQTT — the bus stack capture image.
-#   docker compose -f 'APK:PODS/Server:Broker:MQTT/Docker/docker-compose.yml' up -d
+# PODS/POD:databus/DATABUS:Broker:MQTT — the bus stack capture image.
+#   docker compose -f 'PODS/POD:databus/DATABUS:Broker:MQTT/Docker/docker-compose.yml' up -d
 # ONE binary: `sql-capture`, the DataBus timeline delta capture. It subscribes to
 # APK.audio/#, hashes each payload, and writes a row to bus_delta only when a
-# topic value actually MOVED. Everything else about the MQTT stack is mosquitto,
-# an upstream image that needs no recipe.
+# topic value actually MOVED. Without `--seconds` it runs under apk-plugin-runner
+# (linked in, not a second binary), which publishes its config.ini retained,
+# holds the last will and answers `outgoing/selftest_run` for `sql`.
+# Everything else about the MQTT stack is mosquitto, an upstream image that
+# needs no recipe.
 # WHY THE CRATE IS NOT IN THIS FOLDER AND MUST NOT BE MOVED HERE: apkaudio-sql
-# is its own stack repo, APK:PODS/POD:APK_THICK/APK:plugin:SQL (source in SRC/), a
-# member of the plugin workspace (APK:discovery/SRC), and the orchestrator
-# depends on it by relative path. Hosting is a COMPOSE fact, not a directory
-# fact: this image builds the binary out of that stack and runs it here.
+# is its own stack repo, PODS/POD:THICK/plugin/PLUGIN:SQL (source in SRC/), a
+# member of the plugin workspace (PODS/POD:THICK/discovery/SRC). Hosting is a
+# COMPOSE fact, not a directory fact: this image builds the binary out of that
+# stack and runs it here.
 # ⚠️ The build context is the REPO ROOT (`context: ../../../..`), so every COPY below
 #    is repo-root-relative.
 

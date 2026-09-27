@@ -46,18 +46,17 @@ services:
     labels:
       apk.audio.protected: "true"
     # LOOPBACK, deliberately — see the SECURITY note. Both halves.
-    # HOST PORTS ARE UNIQUE PER BROKER; CONTAINER PORTS ARE NOT. Three compose
-    # files declare a mosquitto, and while all three published 1883/9001 only the
-    # first started ("port is already allocated"). Storage-Broker keeps
-    # 1883/9001 because it is the one MQTT_HOST already names:
-    #     Storage-Broker    1883 / 9001      Server:Storage:SQL database
-    #     Broker-Mosquitto  1884 / 9002      Server:Broker:MQTT      (this one)
-    #     Portal-Broker     1885 / 9003      docker-compose.portal-broker.yml
-    # ⚠️ ONLY THE HOST SIDE MOVES: the container still listens on 1883/9001, and
-    #    a sibling service reaches it as `mosquitto:1883`.
+    # THE ONE BROKER. Storage-Broker and Portal-Broker are decommissioned; their
+    # names survive as network aliases below so an old `Storage-Broker:1883`
+    # still resolves on the compose network.
+    # LOOPBACK IN FACT, NOT JUST IN THIS COMMENT (PLAN-3378.01). These were
+    # "1883:1883"/"9001:9001" — every interface, anonymous — while the note above
+    # said loopback. Host-networked agents dial 127.0.0.1; bridge containers dial
+    # `broker` on their compose network; browsers come through the gateway's
+    # /mqtt. Nothing off this box reaches the bus directly.
     ports:
-      - "1883:1883"   # native MQTT
-      - "9001:9001"   # MQTT over WebSockets, for a browser tab
+      - "127.0.0.1:1883:1883"   # native MQTT
+      - "127.0.0.1:9001:9001"   # MQTT over WebSockets, for a browser tab
     networks:
       default:
         aliases:
@@ -94,7 +93,8 @@ services:
       # killed, so a working subscriber reports nothing and the healthcheck
       # reads a live broker as dead.
       test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/#", "-C", "1", "-W", "3"]
-      interval: 30s
+      interval: 60s   # PLAN-3385.01: was 30s; a probe is a docker exec, most of an idle container's CPU
+      start_interval: 5s   # fast while starting, so depends_on: service_healthy is not slowed
       timeout: 10s
       retries: 3
       start_period: 5s
