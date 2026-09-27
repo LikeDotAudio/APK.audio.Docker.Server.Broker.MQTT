@@ -37,7 +37,14 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2.0
     container_name: Broker-Mosquitto
-    restart: unless-stopped
+    # ALWAYS, AND PROTECTED. The bus every agent, the discovery engine and
+    # DockTor talk over. `always` brings it back after a crash and after a
+    # daemon restart even if something stopped it; the label is what DockTor's
+    # scripts and `docker container prune` read to leave it alone (see
+    # Docktor/K8/_common.sh, is_protected_container / ensure_broker).
+    restart: always
+    labels:
+      apk.audio.protected: "true"
     # LOOPBACK, deliberately — see the SECURITY note. Both halves.
     # HOST PORTS ARE UNIQUE PER BROKER; CONTAINER PORTS ARE NOT. Three compose
     # files declare a mosquitto, and while all three published 1883/9001 only the
