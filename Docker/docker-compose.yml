@@ -41,7 +41,7 @@ services:
     # DockTor talk over. `always` brings it back after a crash and after a
     # daemon restart even if something stopped it; the label is what DockTor's
     # scripts and `docker container prune` read to leave it alone (see
-    # Docktor/K8/_common.sh, is_protected_container / ensure_broker).
+    # MANAGER.Docktor/K8/_common.sh, is_protected_container / ensure_broker).
     restart: always
     labels:
       apk.audio.protected: "true"
@@ -109,7 +109,7 @@ services:
       # resolved under it, which is the `lstat .../APK:PODS/APK:PODS` every
       # mount of this stack failed on.
       context: "../../../.."                                    # repo root
-      dockerfile: "PODS/POD:databus/DATABUS:Broker:MQTT/Docker/Dockerfile"  # relative to the context
+      dockerfile: "PODS/POD.databus/DATABUS.Broker.MQTT/Docker/Dockerfile"  # relative to the context
     image: broker-sqlcapture:local
     container_name: Broker-SqlCapture
     restart: unless-stopped

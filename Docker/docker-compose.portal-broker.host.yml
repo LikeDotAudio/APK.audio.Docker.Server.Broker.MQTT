@@ -1,7 +1,7 @@
 # APK.audio — host-networking overlay.
-#     python3 'PODS/POD:THIN/web:Frontend-Assets/SRC/launcher/launch.py'   (host networking is its default)
-#     docker compose -f '…/DATABUS:Broker:MQTT/Docker/docker-compose.portal-broker.yml' \
-#                    -f '…/DATABUS:Broker:MQTT/Docker/docker-compose.portal-broker.host.yml' up
+#     python3 'PODS/POD.THIN/WEB.Frontend-Assets/SRC/launcher/launch.py'   (host networking is its default)
+#     docker compose -f '…/DATABUS.Broker.MQTT/Docker/docker-compose.portal-broker.yml' \
+#                    -f '…/DATABUS.Broker.MQTT/Docker/docker-compose.portal-broker.host.yml' up
 # WHY IT EXISTS: the default bridge NATs the containers onto 172.20.0.0/16.
 # Outbound TCP still works, so VISA/SCPI reaches instruments fine — but mDNS/
 # DNS-SD does not, because multicast (224.0.0.251) does not cross a docker
@@ -35,7 +35,7 @@ services:
     # variant must not follow the stack into host networking.
     # This file binds the LAN and pays for it with the three halves that make
     # that defensible (allow_anonymous false, password_file, acl_file). Mint the
-    # credentials into DATABUS:Broker:MQTT/SRC/broker/ BEFORE starting this
+    # credentials into DATABUS.Broker.MQTT/SRC/broker/ BEFORE starting this
     # overlay: with the listeners off loopback and no passwd/acl beside them,
     # mosquitto exits at startup rather than coming up open.
     volumes:
@@ -51,7 +51,7 @@ services:
       #    sub-key. `rprivate` is the default propagation; the sub-key exists to
       #    select the Mounts API. Do not drop it as noise.
       - type: bind
-        source: "../../../POD:databus/DATABUS:Broker:MQTT/SRC/mosquitto.conf"
+        source: "../../../POD.databus/DATABUS.Broker.MQTT/SRC/mosquitto.conf"
         target: /mosquitto/config/mosquitto.conf
         read_only: true
         bind:
@@ -64,7 +64,7 @@ services:
     ports: !reset []
 
   # THE HEARTBEAT'S HALF OF THIS OVERLAY MOVED WITH IT, to
-  # POD:THICK/clock:Heartbeat/Docker/docker-compose.host.yml, and the gateway's and
+  # POD.THICK/CLOCK.Heartbeat/Docker/docker-compose.host.yml, and the gateway's and
   # os-api's live beside their own files too. launch.py passes all of them with
   # this one; by hand, add each `-f` after this file. Moving the broker onto the
   # host stack without them leaves every sibling asking a `broker` name that
