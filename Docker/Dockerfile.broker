@@ -1,19 +1,20 @@
-# PODS/POD.databus/DATABUS.Broker.MQTT — the house broker image.
+# PODS/POD.databus/DATABUS.Broker.MQTT — the house broker image (NOT YET USED).
 # mosquitto WITH ITS CONFIG BAKED IN. The whole recipe is putting
 # mosquitto_local.conf where the upstream entrypoint already looks for it.
-# ⚠️ WHY THE CONFIG IS NOT A BIND MOUNT. The core stack used to reach it through
-#    a host bind of /tmp/apk_mqtt_config/mosquitto.conf, staged there because the
-#    repo path crosses two colons. That has one failure mode and it takes the bus
-#    down for the whole box: /tmp is cleared on reboot, and when a bind SOURCE
-#    does not exist the daemon CREATES it — as a root-owned DIRECTORY. mosquitto
-#    will not start with a directory over its config, and the host user cannot
-#    remove it, so recovery needed `sudo rm -rf` and a person to type it.
-# An image carries its config into every up, restart and daemon reboot with no
-# host path to go missing, so `restart: always` can mean always.
-# THE COST IS REAL: editing the .conf now needs a rebuild, not a restart. up.sh
-# passes --build; restart.sh does not and will keep serving the old config.
-# Build context is THIS DIRECTORY, not the repo root: the whole recipe is one
-# small file.
+#   docker build -f Docker/Dockerfile.broker -t broker-mosquitto:local SRC
+# ⚠️ NO COMPOSE FILE BUILDS THIS TODAY. Broker-Mosquitto runs the pulled
+#    eclipse-mosquitto:2.0 with SRC/mosquitto_local.conf bind-mounted
+#    (Docker/docker-compose.yml), although DockTor's up.sh, purpose.sh and
+#    _common.sh say it is built from here. Switching the service to this image
+#    also needs DockTor's ensure_broker, which runs `up --no-build`, to build or
+#    find the image first — otherwise a fresh bench cannot raise its broker.
+# WHY BAKE AT ALL. The core stack once reached the config through a host bind of
+# /tmp/apk_mqtt_config/mosquitto.conf; /tmp is cleared on reboot, and when a bind
+# SOURCE does not exist the daemon CREATES it as a root-owned DIRECTORY, which
+# mosquitto will not start over. An image carries its config into every up,
+# restart and daemon reboot with no host path to go missing (Dockers law 8).
+# THE COST: editing the .conf then needs a rebuild, not a restart.
+# Build context is SRC/ (the config lives there, this file in Docker/).
 FROM eclipse-mosquitto:2.0
 
 # JSON-array form, and the destination is the FILE not the directory: naming the
