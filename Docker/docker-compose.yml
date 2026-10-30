@@ -131,8 +131,9 @@ services:
       --bus  ${BUS_LABEL:-local}
     environment:
       # THE SIX APK_SQL_* NAMES, from the environment and never from config.ini
-      # — the orchestrator publishes that file RETAINED to the bus, so a
-      # password written there is readable by anything that can subscribe.
+      # — apk-plugin-runner (linked into sql-capture) publishes that file
+      # RETAINED to the bus at `<topic>/config`, so a password written there is
+      # readable by anything that can subscribe.
       # `sql-proxy`: the redundant cluster, DATABASE:cluster:SQL. It was
       # `mariadb`, the single Storage-MariaDB, until 2026-09-17; set
       # APK_SQL_HOST=mariadb to write there again (a complete rollback — that
