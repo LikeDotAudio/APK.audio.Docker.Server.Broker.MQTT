@@ -11,8 +11,10 @@
 # have today except the machine command leaf.
 # ⚠️ AN OVERLAY, NOT AN EDIT, ON PURPOSE: the plain stack must keep starting a
 #    working broker on a bench that has not minted SRC/operator/passwd.
-#    DockTor's ensure_broker starts the plain file when the broker is NOT
-#    running; a running broker is left as it is, so once applied this stays.
+#    DockTor's ensure_broker, raising a broker that is NOT running, names
+#    this overlay after the plain file once SRC/operator/passwd and acl both
+#    exist (MANAGER.Docktor K8/_common.sh broker_compose_files), and the plain
+#    file alone otherwise; a running broker is left as it is.
 services:
   mosquitto:
     volumes: !override

@@ -22,7 +22,7 @@ The wiki — principles, architecture, delivery — is in [Documentation/](Docum
 | `Broker-SqlCapture` | Service `sql-capture`, built by `Docker/Dockerfile` from the repo root: `cargo build --locked --bin sql-capture` in `PLUGIN.SQL/SRC`, its own workspace (PLAN-3406.01) — only the contracts, `apk-plugin-runner` (with the plugin workspace's root manifest, for the runner's inherited edition) and that crate are COPYed, so a plugin edit does not rebuild this image; config `PLUGIN.SQL/SRC/config.ini`. Runs `--host ${BROKER_HOST:-mqtt} --port ${BROKER_PORT:-1883} --bus ${BUS_LABEL:-local}` and writes to `${APK_SQL_HOST:-sql-proxy}:3306` |
 
 **Protected.** DockTor never stops or removes `Broker-Mosquitto`; `ensure_broker` in
-`PODS/POD.manager/MANAGER.Docktor/K8/_common.sh` brings it up first and alone (`up -d --no-deps --no-build mosquitto`),
+`PODS/POD.manager/MANAGER.Docktor/K8/_common.sh` brings it up first and alone (`up -d --no-deps --no-build mosquitto`, with `-f Docker/docker-compose.operator.yml` added once `SRC/operator/` holds a minted passwd and acl),
 and stack verbs walk this stack in two halves so a failed capture build cannot hold the bus down.
 
 ## Other files
