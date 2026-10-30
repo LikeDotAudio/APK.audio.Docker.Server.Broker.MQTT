@@ -77,7 +77,7 @@ topic write APK.audio/System/BareMetal/+/+/+/outgoing/command
 topic write APK.audio/System/BareMetal/+/+/+/+/outgoing/command
 
 # ── A machine agent's ear (PLAN-3394.01) ────────────────────────────────────────
-# PLUGIN.MACHINE_AGENT hears commands as this user; it publishes as an agent.
+# PLUGIN.MACHINE hears commands as this user; it publishes as an agent.
 user apkaudio-machine
 topic read APK.audio/System/BareMetal/+/outgoing/command
 topic read APK.audio/System/BareMetal/+/+/outgoing/command

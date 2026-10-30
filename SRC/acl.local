@@ -40,7 +40,7 @@ topic readwrite #
 topic read $SYS/#
 
 # ── A machine agent's ear: it may HEAR a command and nothing else ────────────
-# PLUGIN.MACHINE_AGENT subscribes with this identity on a second connection;
+# PLUGIN.MACHINE subscribes with this identity on a second connection;
 # everything it publishes goes out anonymously like every other plugin.
 user apkaudio-machine
 topic read APK.audio/System/BareMetal/+/outgoing/command
