@@ -1,15 +1,13 @@
-# Server:Broker:MQTT — the bus stack. The broker, and the thing that records it.
-#     docker compose -f 'APK:PODS/Server:Broker:MQTT/Docker/docker-compose.yml' up -d
-# WHAT IT IS FOR: this folder held four configuration files three OTHER stacks
-# mounted and started nothing. The job it should own already existed and worked
-# — apkaudio-sql, whose DeltaEngine records when a topic value changed and what
-# it changed from — but only ever in-process inside the orchestrator. Here it is
-# a container beside the broker it listens to.
-# ⚠️ THIS IS NOT A SECOND HOUSE BROKER: Server:Storage:SQL database and
-#    the portal broker (docker-compose.portal-broker.yml beside this file) each
-#    start a mosquitto of their own. Start this stack
-#    when the bus is what you are working on; otherwise set BROKER_HOST at the
-#    bottom and run the capture against a broker that is already up.
+# DATABUS.Broker.MQTT — the bus stack. The broker, and the thing that records it.
+#     docker compose -f 'PODS/POD.databus/DATABUS.Broker.MQTT/Docker/docker-compose.yml' up -d
+# WHAT IT IS FOR: the one house broker (Broker-Mosquitto) and, beside it, the
+# delta capture (Broker-SqlCapture) — apkaudio-sql's DeltaEngine, which records
+# when a topic value changed and what it changed from, as a container rather
+# than only in-process inside the orchestrator.
+# THIS IS THE ONE BROKER. Storage-Broker and Portal-Broker are decommissioned;
+# their names survive as network aliases on `mosquitto` below, and
+# docker-compose.portal-broker.yml include:s this file rather than starting a
+# mosquitto of its own.
 # ⚠️ SECURITY: allow_anonymous true and a loopback bind are a PAIR.
 #    mosquitto_local.conf binds 0.0.0.0 and allows anonymous, so BOTH broker
 #    ports below are published on 127.0.0.1 ONLY. Widening either without
@@ -113,25 +111,19 @@ services:
     image: broker-sqlcapture:local
     container_name: Broker-SqlCapture
     restart: unless-stopped
-    # This gate is on the broker this stack OWNS, not the one the capture reads
-    # — Storage-Broker is in another compose file and cannot be named here. It
-    # still earns its place: it holds the capture back until the stack is up.
+    # Holds the capture back until the broker it reads (by default) is healthy.
     depends_on:
       mosquitto:
         condition: service_healthy
     # `--config` is PASSED, never defaulted: the binary default is a
     # compile-time path from the build stage that does not exist in the runtime
     # image, and reading a missing config makes it exit 0 having done nothing.
-    # ⚠️ THE DEFAULT HOST IS `mqtt`, WHICH IS NOT THIS STACK BROKER, AND THAT IS
-    #    THE POINT. `mosquitto` above is a broker this stack starts for itself;
-    #    the bus every other process speaks on is Storage-Broker, aliased
-    #    `mqtt`. Capturing `mosquitto` recorded a broker whose entire traffic was
-    #    this agent own status echo, which the capture ignores by design, so
-    #    bus_delta held 0 rows across 45 sessions while the bus was busy — and
-    #    the failure reads as calm: the name resolves, the broker answers, the
-    #    healthcheck is green, and `observed 0` is indistinguishable from a quiet
-    #    bench. Set BROKER_HOST to `mosquitto` only when this stack own broker IS
-    #    the thing under test.
+    # THE DEFAULT HOST IS `mqtt`, an alias of `mosquitto` above since the other
+    #    brokers were decommissioned, so by default the capture records this
+    #    stack's own broker — the bus. (History: while `mqtt` was a separate
+    #    Storage-Broker, pointing the capture at `mosquitto` recorded only its own
+    #    status echo and bus_delta held 0 rows across 45 sessions, a failure that
+    #    reads as a quiet bench.) BROKER_HOST points it at any other broker.
     command: >
       --config /app/config.ini
       --host ${BROKER_HOST:-mqtt}

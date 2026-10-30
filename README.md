@@ -1,0 +1,92 @@
+# 📡 DATABUS.Broker.MQTT — the house broker, and the capture that records it
+
+The one MQTT broker every agent, plugin, the discovery engine, DockTor and the browser shell talk over
+(`Broker-Mosquitto`), and beside it `Broker-SqlCapture`, which subscribes to `APK.audio/#` and writes every
+topic **change** into the SQL delta capture. Every broker config in the ecosystem lives in `SRC/`.
+
+| | |
+|---|---|
+| **Family** | DATABUS — what moves |
+| **Category** | Message broker (eclipse-mosquitto 2.0) + bus-to-SQL recorder (Rust, `apkaudio-sql` → `sql-capture`) |
+| **Pipeline Stage** | Transport — between every publisher and every subscriber; the capture feeds Storage (`DATABASE.server.SQL`) |
+| **Web Portal Entry** | None of its own. Browsers reach the bus as WebSockets on `127.0.0.1:9001`, or through the gateway's `/mqtt` |
+| **Compose project** | `apk-audio` |
+| **Pod** | `PODS/POD.databus/` |
+
+## What runs (`Docker/docker-compose.yml`)
+
+| Container | What it is |
+|---|---|
+| `Broker-Mosquitto` | Service `mosquitto`, image `eclipse-mosquitto:2.0`, config `SRC/mosquitto_local.conf` **bind-mounted** read-only. Ports `127.0.0.1:1883` (MQTT) and `127.0.0.1:9001` (WebSockets). Network aliases `mqtt`, `broker`, `mosquitto`, `Storage-Broker`, `Portal-Broker`. `restart: always`, label `apk.audio.protected=true` |
+| `Broker-SqlCapture` | Service `sql-capture`, built by `Docker/Dockerfile` from the repo root: `cargo build -p apkaudio-sql --bin sql-capture` in the `DISCOVERY.Engine` workspace (so every workspace member is COPYed), config `PLUGIN.SQL/SRC/config.ini`. Runs `--host ${BROKER_HOST:-mqtt} --port ${BROKER_PORT:-1883} --bus ${BUS_LABEL:-local}` and writes to `${APK_SQL_HOST:-sql-proxy}:3306` |
+
+**Protected.** DockTor never stops or removes `Broker-Mosquitto`; `ensure_broker` in
+`PODS/POD.manager/MANAGER.Docktor/K8/_common.sh` brings it up first and alone (`up -d --no-deps --no-build mosquitto`),
+and stack verbs walk this stack in two halves so a failed capture build cannot hold the bus down.
+
+## Other files
+
+| Path | What |
+|---|---|
+| `Docker/docker-compose.portal-broker.yml` | "The documented way to start the system": `include:`s WEB.Traffic-Router, WEB.Frontend-Assets, WEB.OsApi, CLOCK.Heartbeat and this stack's `docker-compose.yml` into one `apk-audio` project. Started by `PODS/POD.THIN/WEB.Frontend-Assets/SRC/launcher/launch.py` |
+| `Docker/docker-compose.portal-broker.host.yml` | Host-networking overlay (multicast/mDNS do not cross a bridge) |
+| `Docker/public-bridge.broker-mosquitto.yml` | Opt-in overlay: swaps the config for `SRC/mosquitto_public_bridge_entry.conf` + `conf.d/` with the bridge to `test.mosquitto.org` |
+| `Docker/public-bridge.portal-broker.yml`, `public-bridge.storage-broker.yml` | Same overlay for the decommissioned `broker` / `mqtt` services — **both fail `docker compose config`** today (no such service to extend) |
+| `Docker/Dockerfile.broker` | A mosquitto image with `mosquitto_local.conf` baked in. **No compose file builds it**; the broker uses the bind mount |
+| `SRC/mosquitto_local.conf` | The live config: listeners `1883`/`9001` on `0.0.0.0`, `allow_anonymous true`, persistence, unbounded queues |
+| `SRC/mosquitto.conf` + `SRC/acl.example` | The worked authenticated version: `allow_anonymous false`, `password_file`, `acl_file`, per-role ACL (`apkaudio-agent`, `-ui`, `-operator`) |
+| `SRC/mosquitto_container.conf` | Variant read by `launch.py` |
+| `SRC/mosquitto_public_bridge.conf` | What crosses to the public broker (`out` only: `System/Agents/#`, `System/Missions/#`, `System/ContainerManager/#`, no retain) and why |
+| `SRC/public-retained-inventory.json` | A snapshot of retained `APK.audio/…` topics seen on `test.mosquitto.org` (data, no reader in this repo) |
+| `DOCS/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py` | Subscribe and print. Needs `_proto_util` from the root `Documentation/🤝Standards and Protocols/Protocols/` on `PYTHONPATH` |
+
+## Run
+
+```sh
+docker compose -f 'PODS/POD.databus/DATABUS.Broker.MQTT/Docker/docker-compose.yml' up -d --build
+mosquitto_sub -h 127.0.0.1 -t 'APK.audio/#' -v
+```
+
+Needs the external volume `apk-audio-logs` first, and `sql-proxy` (from `DATABASE.server.SQL`, same project)
+for the capture. Editing `SRC/mosquitto_local.conf` needs only a container restart (it is a bind mount).
+
+```sh
+PYTHONPATH='Documentation/🤝Standards and Protocols/Protocols' \
+  python3 'PODS/POD.databus/DATABUS.Broker.MQTT/DOCS/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py' --topic 'APK.audio/#'
+```
+
+### Testing
+
+No test suite in this repo. Checked 2026-10-30: `docker compose config -q` passes for `docker-compose.yml`,
+`+ public-bridge.broker-mosquitto.yml`, `docker-compose.portal-broker.yml` and `+ .host.yml`; it fails for the
+two dead public-bridge overlays. `mqtt_tester.py --help` runs with the `PYTHONPATH` above. The capture's Rust
+code is tested in `PLUGIN.SQL`.
+
+## Philosophy
+
+What this stack actually does, and where:
+
+- **One bus.** A single broker for the bench; the old broker names are kept as aliases so nothing that dials
+  `Storage-Broker:1883` or `mqtt` breaks — `Docker/docker-compose.yml` `networks.default.aliases`.
+- **The bus is protected infrastructure.** `restart: always` plus the `apk.audio.protected` label that DockTor's
+  `is_protected_container` reads — compose `mosquitto`, `MANAGER.Docktor/K8/_common.sh`.
+- **Anonymous and loopback are a pair.** The live config allows anonymous on `0.0.0.0` inside the container,
+  so both published ports are `127.0.0.1` only; widening means `mosquitto.conf` + `acl.example` together —
+  compose SECURITY note, `SRC/mosquitto.conf`.
+- **Local by default; the public bridge is opt-in and outbound-only.** No overlay, no bridge; with it, only
+  status families cross, never retained, never inbound — `SRC/mosquitto_public_bridge.conf`.
+- **Record changes, not samples.** The capture's DeltaEngine writes a row only when a value changed, and
+  ignores its own and noisy families (`topic_ignore` in `PLUGIN.SQL/SRC/config.ini`).
+- **Secrets never ride the bus.** `APK_SQL_*` come from the environment, never `config.ini`, because the
+  orchestrator publishes that file retained — compose `sql-capture.environment`.
+- **Pass the config, never default it.** `--config /app/config.ini` is explicit because the binary's compiled
+  default path does not exist in the runtime image and a missing config exits 0 having done nothing —
+  compose `sql-capture.command`.
+- **The database is not in this stack.** The capture writes through `sql-proxy`; one timeline, one owner —
+  compose footer.
+- **State lives in a volume pinned by `name:`** (Dockers law 7): `apk-audio-mqtt_broker-data`.
+
+## Roadmap
+
+No plans live here. Open work for this stack is on the ecosystem roadmap,
+`Documentation/🛣Roadmap/roadmap.htm` in the APK.audio repository.

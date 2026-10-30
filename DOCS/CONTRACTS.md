@@ -1,38 +1,43 @@
-# Contract Bindings Specification — `Server:Broker:MQTT`
+# Contract Bindings — `DATABUS.Broker.MQTT`
 
-Part of the **APK.audio** system-wide contracts enforcer framework (`APK:PODS/contracts`).
-
----
-
-## 📜 Contract Binding Philosophy
-
-All messages, heartbeats, state announcements, and control commands in `Server:Broker:MQTT` MUST conform strictly to the global contract rules defined in `APK:PODS/contracts`.
-
-### 1. Mailbox Topic Structure
-- **`incoming/{leaf}`** (*Module -> Bus*): Reports item state, telemetry, discoveries, and test results.
-- **`outgoing/{leaf}`** (*Bus -> Module*): Subscribes to commands, setpoints, and test executions.
-
-```text
-APK.audio/System/Protocols/Server:Broker:MQTT/incoming/{state,detail,interface,telemetry,discovered,selftest_result}
-APK.audio/System/Protocols/Server:Broker:MQTT/outgoing/{command,enable,selftest_run}
-```
-
-### 2. Retain Policy Rules
-- **Conclusions & Positions (`retain = True`)**: `state`, `detail`, `interface`, `selftest`, `selftest_result`, `enable`.
-- **Samples & Gestures (`retain = False`)**: `telemetry`, `discovered`, `command`, `selftest_run`.
+Part of the **APK.audio** contracts framework (`contracts/` at the APK.audio repository root:
+`@apkaudio/contracts` for TypeScript, `apkaudio-contracts` for Rust, `apkaudio_contracts` for Python).
 
 ---
 
-## 🔌 Language Binding Integrations
+## The broker carries every contract; it owns none
 
-- **Rust**: Link `apkaudio-contracts` crate (`APK:PODS/contracts/rust`)
-- **TypeScript / Node**: Import `@apkaudio/contracts` package (`APK:PODS/contracts`)
-- **Python**: Import `apkaudio_contracts` module (`APK:PODS/contracts/python`)
+`Broker-Mosquitto` is transport. It does not publish under `APK.audio/…` and has no
+`System/Protocols/DATABUS.Broker.MQTT/…` mailbox. What it guarantees is the wire:
 
----
+| | |
+|---|---|
+| MQTT | `127.0.0.1:1883` on the host; `mqtt` / `broker` / `mosquitto` / `Storage-Broker` / `Portal-Broker` on `apk-audio_default` |
+| WebSockets | `127.0.0.1:9001` |
+| Auth | anonymous (`SRC/mosquitto_local.conf`); the authenticated shape is `SRC/mosquitto.conf` + `SRC/acl.example` |
+| Retained | persisted to the `apk-audio-mqtt_broker-data` volume |
+| Health | `$SYS/#` answers within 3 s (the compose healthcheck) |
 
-## 🛡️ Enforced Verification
-Run the system contracts validator:
-```bash
-./.apk.scripts/check.sh comprotocols
-```
+## `Broker-SqlCapture` — what the recorder reads and writes
+
+Its topics come from `PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC/config.ini` and `src/agent.rs`:
+
+| Direction | Topic | Retain | What |
+|---|---|---|---|
+| subscribes | `APK.audio/#` (`topic_listen`) | — | everything, minus `topic_ignore`: `APK.audio/System/Protocols/sql/#`, `APK.audio/Gui/Sql/#`, `$SYS/#`, `APK.audio/System/Protocols/komand/monitor/in`, `APK.audio/System/Gui/Discovered/#`, `APK.audio/System/Census/#` |
+| publishes | `APK.audio/Gui/Sql/Status/{Vendor,Host,Port,Database,Connected,SessionGuid,Enable}` | yes | connection state |
+| publishes | `APK.audio/Gui/Sql/Capture/{Observed,Written,Suppressed,TopicsHeld,PendingBatch,LastWriteAt,Recent}` | yes | capture counters |
+| publishes | `APK.audio/System/Protocols/sql/pub` (`topic_publish`) | yes | the same counters as one JSON object |
+
+The rows it writes follow the delta-capture schema owned by `NODE.BareMetal`
+(`SRC/Core/DATABASE:schema:SQL/schema/delta-capture.mariadb.sql`), through `sql-proxy:3306`.
+
+## Public bridge (opt-in)
+
+With `Docker/public-bridge.broker-mosquitto.yml`, `System/Agents/#`, `System/Missions/#` and
+`System/ContainerManager/#` under `APK.audio/` are bridged **out** to `test.mosquitto.org`, QoS 0, not retained
+(`SRC/mosquitto_public_bridge.conf`).
+
+## Validation
+
+The contracts validator runs from the repository root: `npm --prefix contracts run validate`.

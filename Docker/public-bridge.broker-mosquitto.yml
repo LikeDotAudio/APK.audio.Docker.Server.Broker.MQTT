@@ -1,7 +1,7 @@
 # OPT-IN OVERLAY: Broker-Mosquitto WITH the public bridge to test.mosquitto.org.
 #
-#   docker compose -f 'APK:PODS/POD.databus/DATABUS.Broker.MQTT/Docker/docker-compose.yml' \
-#       -f 'APK:PODS/POD.databus/DATABUS.Broker.MQTT/Docker/public-bridge.broker-mosquitto.yml' up -d mosquitto
+#   docker compose -f 'PODS/POD.databus/DATABUS.Broker.MQTT/Docker/docker-compose.yml' \
+#       -f 'PODS/POD.databus/DATABUS.Broker.MQTT/Docker/public-bridge.broker-mosquitto.yml' up -d mosquitto
 #
 # Without this file the broker is local-only, which is the default since
 # PLAN-3313.01. What crosses, and why it was decided, is written out in
