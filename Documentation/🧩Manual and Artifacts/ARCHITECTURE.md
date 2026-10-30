@@ -46,6 +46,7 @@ host tools ──127.0.0.1──────────┘          │        
 | `Docker/Dockerfile.broker` | mosquitto with `mosquitto_local.conf` baked in — built by nothing yet (see Principles) |
 | `SRC/mosquitto_local.conf` | the live config: `0.0.0.0` listeners, anonymous, persistence, unbounded queues |
 | `SRC/mosquitto.conf`, `SRC/acl.example` | the authenticated version and its per-role ACL |
+| `Docker/docker-compose.operator.yml`, `SRC/mosquitto_local_operator.conf`, `SRC/acl.local` | the live broker with the operator role: anonymous unchanged except the machine command leaf, which only `apkaudio-operator` writes (PLAN-3394.01); `SRC/mint_operator_credentials.sh` mints `SRC/operator/passwd`, `SRC/test_operator_acl.sh` proves it on a throwaway broker |
 | `SRC/mosquitto_container.conf` | variant `launch.py` checks for |
 | `SRC/mosquitto_public_bridge*.conf` | the bridge and its include entry |
 | `SRC/public-retained-inventory.json` | snapshot of retained `APK.audio/…` topics once seen on the public broker (data only) |

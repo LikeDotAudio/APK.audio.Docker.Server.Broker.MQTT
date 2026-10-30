@@ -23,6 +23,7 @@
 #     mosquitto_passwd -c broker/passwd apkaudio-agent
 #     mosquitto_passwd    broker/passwd apkaudio-ui
 #     mosquitto_passwd    broker/passwd apkaudio-operator
+#     mosquitto_passwd    broker/passwd apkaudio-machine
 #
 # Reload after any change: mosquitto is not watching this file.
 
@@ -31,6 +32,14 @@
 # able to drive hardware. Run them as this user and nothing else as this user.
 user apkaudio-agent
 topic readwrite APK.audio/#
+# The machine command leaf (PLAN-3394.01): power, commands and deploys on real
+# machines are the operator's alone. A deny is all access, so this user can
+# neither send nor hear one. The four filters are
+# contracts::machine_command::acl_deny_patterns().
+topic deny APK.audio/System/BareMetal/+/outgoing/command
+topic deny APK.audio/System/BareMetal/+/+/outgoing/command
+topic deny APK.audio/System/BareMetal/+/+/+/outgoing/command
+topic deny APK.audio/System/BareMetal/+/+/+/+/outgoing/command
 
 # ── UI (browser sessions) ────────────────────────────────────────────────────
 # Read everything: the UI is a viewer of system state, and retained topics are
@@ -44,6 +53,14 @@ topic read APK.audio/#
 topic write APK.audio/Gui/#
 topic write APK.audio/System/Agents/web-%c
 topic write APK.audio/System/Protocols/visa/Device/Rescan
+# The machine command leaf (PLAN-3394.01): power, commands and deploys on real
+# machines are the operator's alone. A deny is all access, so this user can
+# neither send nor hear one. The four filters are
+# contracts::machine_command::acl_deny_patterns().
+topic deny APK.audio/System/BareMetal/+/outgoing/command
+topic deny APK.audio/System/BareMetal/+/+/outgoing/command
+topic deny APK.audio/System/BareMetal/+/+/+/outgoing/command
+topic deny APK.audio/System/BareMetal/+/+/+/+/outgoing/command
 
 # ── Operator (deliberate hardware control) ───────────────────────────────────
 # Separate credential for the one action that executes on physical instruments.
@@ -52,6 +69,20 @@ user apkaudio-operator
 topic read APK.audio/#
 topic write APK.audio/Gui/#
 topic write APK.audio/System/Protocols/+/Device/+/+/+/Write
+# Machine commands (PLAN-3394.01) — published by the shell only after a person
+# confirmed the action and the confirmation was logged (POST /api/machine/command).
+topic write APK.audio/System/BareMetal/+/outgoing/command
+topic write APK.audio/System/BareMetal/+/+/outgoing/command
+topic write APK.audio/System/BareMetal/+/+/+/outgoing/command
+topic write APK.audio/System/BareMetal/+/+/+/+/outgoing/command
+
+# ── A machine agent's ear (PLAN-3394.01) ────────────────────────────────────────
+# PLUGIN.MACHINE_AGENT hears commands as this user; it publishes as an agent.
+user apkaudio-machine
+topic read APK.audio/System/BareMetal/+/outgoing/command
+topic read APK.audio/System/BareMetal/+/+/outgoing/command
+topic read APK.audio/System/BareMetal/+/+/+/outgoing/command
+topic read APK.audio/System/BareMetal/+/+/+/+/outgoing/command
 
 # ── Anonymous ────────────────────────────────────────────────────────────────
 # Intentionally absent. With `allow_anonymous false` set, unauthenticated

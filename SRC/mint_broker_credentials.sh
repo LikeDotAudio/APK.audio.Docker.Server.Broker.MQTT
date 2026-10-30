@@ -8,7 +8,7 @@
 # relative to mosquitto's working directory, which is `/` in eclipse-mosquitto:2.0;
 # docker-compose.portal-broker.host.yml binds SRC/broker/ at /broker so both
 # resolve. NEITHER FILE IS IN GIT (SRC/broker/ is gitignored).
-# The three identities are the ones acl.example is written against. A password
+# The four identities are the ones acl.example is written against. A password
 # is generated per identity and printed ONCE; nothing else keeps it.
 # mosquitto_passwd runs from the broker image, so the host needs only docker.
 # An existing passwd is never overwritten: delete it first to re-mint.
@@ -17,7 +17,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="${1:-$HERE/broker}"
 IMAGE="${APK_BROKER_IMAGE:-eclipse-mosquitto:2.0}"
-USERS=(apkaudio-agent apkaudio-ui apkaudio-operator)
+USERS=(apkaudio-agent apkaudio-ui apkaudio-operator apkaudio-machine)
 
 mkdir -p "$DIR"
 DIR="$(cd "$DIR" && pwd)"

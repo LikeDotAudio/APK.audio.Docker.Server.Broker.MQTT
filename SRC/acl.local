@@ -1,0 +1,49 @@
+# APK.audio — the LIVE broker's ACL: everything stays open except machine commands.
+# PLAN-3394.01, owner's decision 2026-10-30: an authenticated broker with an
+# operator role. Loaded only by mosquitto_local_operator.conf, through the
+# overlay Docker/docker-compose.operator.yml — the plain docker-compose.yml
+# does not read it.
+#
+# WHY NOT acl.example. That file is the fully authenticated bench: no anonymous
+# client at all. This bench has ~30 plugins, apps and workers that connect
+# anonymously (0 of 60,446 connects in the live broker's log carried a username,
+# measured 2026-10-30), and none of them may break. So this file keeps every
+# anonymous read and write that works today and takes away exactly one thing:
+# the machine command leaf.
+#
+# HOW MOSQUITTO READS IT (2.0): lines before the first `user` are the anonymous
+# client's; each `user` block is that user's ONLY rules (the anonymous lines do
+# not carry over); `topic deny` is checked before any allow in the same list.
+# A deny is all access — an anonymous client can neither publish a command nor
+# hear one, which is why a machine agent listens as apkaudio-machine.
+#
+# THE FOUR DENY FILTERS are contracts::machine_command::acl_deny_patterns() —
+# one per depth, because an MQTT filter cannot say "ends in outgoing/command"
+# at any depth. SRC/test_operator_acl.sh checks this file against that list.
+# NOT A SECRET: no password lives here. The passwords are SRC/operator/passwd,
+# minted per bench by SRC/mint_operator_credentials.sh and never committed.
+
+# ── Anonymous: everything that works today ────────────────────────────────────
+topic readwrite #
+# `#` does not match `$SYS/…` (MQTT spec); the healthcheck subscribes to it.
+topic read $SYS/#
+topic deny APK.audio/System/BareMetal/+/outgoing/command
+topic deny APK.audio/System/BareMetal/+/+/outgoing/command
+topic deny APK.audio/System/BareMetal/+/+/+/outgoing/command
+topic deny APK.audio/System/BareMetal/+/+/+/+/outgoing/command
+
+# ── The operator: the shell's credential, used only after a confirmation ─────
+# Everything anonymous may do, plus the machine commands. Held by Portal-OsApi
+# (POST /api/machine/command), which publishes only a confirmed, logged action.
+user apkaudio-operator
+topic readwrite #
+topic read $SYS/#
+
+# ── A machine agent's ear: it may HEAR a command and nothing else ────────────
+# PLUGIN.MACHINE_AGENT subscribes with this identity on a second connection;
+# everything it publishes goes out anonymously like every other plugin.
+user apkaudio-machine
+topic read APK.audio/System/BareMetal/+/outgoing/command
+topic read APK.audio/System/BareMetal/+/+/outgoing/command
+topic read APK.audio/System/BareMetal/+/+/+/outgoing/command
+topic read APK.audio/System/BareMetal/+/+/+/+/outgoing/command
