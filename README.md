@@ -38,7 +38,7 @@ and stack verbs walk this stack in two halves so a failed capture build cannot h
 | `SRC/mosquitto_container.conf` | Variant read by `launch.py` |
 | `SRC/mosquitto_public_bridge.conf` | What crosses to the public broker (`out` only: `System/Agents/#`, `System/Missions/#`, `System/ContainerManager/#`, no retain) and why |
 | `SRC/public-retained-inventory.json` | A snapshot of retained `APK.audio/…` topics seen on `test.mosquitto.org` (data, no reader in this repo) |
-| `DOCS/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py` | Subscribe and print. Needs `_proto_util` from the root `Documentation/🤝Standards and Protocols/Protocols/` on `PYTHONPATH` |
+| `Documentation/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py` | Subscribe and print. Needs `_proto_util` from the root `Documentation/🤝Standards and Protocols/Protocols/` on `PYTHONPATH` |
 
 ## Run
 
