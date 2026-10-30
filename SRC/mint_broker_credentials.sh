@@ -12,12 +12,17 @@
 # is generated per identity and printed ONCE; nothing else keeps it.
 # mosquitto_passwd runs from the broker image, so the host needs only docker.
 # An existing passwd is never overwritten: delete it first to re-mint.
+# Both files end owned by the broker's uid 1883, mode 0600, which mosquitto
+# wants (LOOSE-mosquitto21-perms); own_by_broker.sh says how, and prints two
+# sudo lines and exits 3 when it cannot.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="${1:-$HERE/broker}"
 IMAGE="${APK_BROKER_IMAGE:-eclipse-mosquitto:2.0}"
 USERS=(apkaudio-agent apkaudio-ui apkaudio-operator apkaudio-machine)
+# shellcheck source=own_by_broker.sh
+. "$HERE/own_by_broker.sh"
 
 mkdir -p "$DIR"
 DIR="$(cd "$DIR" && pwd)"
@@ -29,13 +34,13 @@ fi
 
 [ -e "$DIR/acl" ] || cp "$HERE/acl.example" "$DIR/acl"
 
-: > "$DIR/passwd"
+# 0600 from birth: mosquitto_passwd warns on a world-readable one.
+( umask 077; : > "$DIR/passwd" )
 for user in "${USERS[@]}"; do
     pass="$(head -c 18 /dev/urandom | base64 | tr -d '/+=')"
     docker run --rm --user "$(id -u):$(id -g)" -v "$DIR:/broker" "$IMAGE" \
         mosquitto_passwd -b /broker/passwd "$user" "$pass"
     printf '%-18s %s\n' "$user" "$pass"
 done
-# Readable by the container's mosquitto user, which is not the host user.
-chmod 0644 "$DIR/passwd" "$DIR/acl"
+own_by_broker "$DIR" passwd acl || exit $?
 echo "✅ $DIR/passwd and $DIR/acl — set APK_MQTT_USERNAME/APK_MQTT_PASSWORD for the agents."

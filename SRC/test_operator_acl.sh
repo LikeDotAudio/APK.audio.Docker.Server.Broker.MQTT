@@ -4,7 +4,8 @@
 # Prove acl.local + mosquitto_local_operator.conf on a THROWAWAY broker (PLAN-3394.01).
 #     ./SRC/test_operator_acl.sh [port]        # default 18830; never 1883
 # Never touches Broker-Mosquitto: it starts its own container on another port
-# with a temp password file, and removes both on exit.
+# with a temp password file and acl (minted as the bench mints them: owner
+# 1883, mode 0600), and removes both on exit.
 # What it proves, each line a pass/fail:
 #   1  anonymous publish + subscribe on an ordinary topic still works
 #   2  anonymous `#` and `APK.audio/#` subscriptions are still accepted and fed
@@ -33,7 +34,6 @@ sed -e "s/^listener 1883 .*/listener $PORT 0.0.0.0/" -e '/^listener 9001/,/^prot
     "$HERE/mosquitto_local_operator.conf" | sed 's#^persistence true#persistence false#' > "$TMP/mosquitto.conf"
 docker run -d --name "$NAME" --network host \
     -v "$TMP/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
-    -v "$HERE/acl.local:/mosquitto/config/acl:ro" \
     -v "$TMP/operator:/mosquitto/operator:ro" "$IMAGE" >/dev/null || exit 1
 for _ in $(seq 30); do docker exec "$NAME" mosquitto_sub -p "$PORT" -t '$SYS/broker/version' -C 1 -W 1 >/dev/null 2>&1 && break; sleep 0.3; done
 

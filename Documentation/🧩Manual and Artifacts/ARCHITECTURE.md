@@ -40,13 +40,13 @@ host tools ──127.0.0.1──────────┘          │        
 |---|---|
 | `Docker/docker-compose.yml` | the two services |
 | `Docker/docker-compose.portal-broker.yml` | `include:`s WEB.Traffic-Router, WEB.Frontend-Assets, WEB.OsApi, CLOCK.Heartbeat and this file; used by `launch.py` |
-| `Docker/docker-compose.portal-broker.host.yml` | host-networking overlay: broker on the host stack with `SRC/mosquitto.conf` and `SRC/broker/` (passwd + acl) at `/broker` |
+| `Docker/docker-compose.portal-broker.host.yml` | host-networking overlay: broker on the host stack with `SRC/mosquitto.conf` and `SRC/broker/` (passwd + acl, minted by `SRC/mint_broker_credentials.sh`, owner 1883 mode 0600) at `/broker` |
 | `Docker/public-bridge.broker-mosquitto.yml` | opt-in: swaps the config for `mosquitto_public_bridge_entry.conf` (`include_dir conf.d`) + bench config + bridge |
 | `Docker/Dockerfile` | multi-stage Rust build of `sql-capture` from `PLUGIN.SQL/SRC` (own workspace, `--locked`) |
 | `Docker/Dockerfile.broker` | mosquitto with `mosquitto_local.conf` baked in — built by nothing yet (see Principles) |
 | `SRC/mosquitto_local.conf` | the live config: `0.0.0.0` listeners, anonymous, persistence, unbounded queues |
 | `SRC/mosquitto.conf`, `SRC/acl.example` | the authenticated version and its per-role ACL |
-| `Docker/docker-compose.operator.yml`, `SRC/mosquitto_local_operator.conf`, `SRC/acl.local` | the live broker with the operator role: anonymous unchanged except the machine command leaf, which only `apkaudio-operator` writes (PLAN-3394.01); `SRC/mint_operator_credentials.sh` mints `SRC/operator/passwd`, `SRC/test_operator_acl.sh` proves it on a throwaway broker |
+| `Docker/docker-compose.operator.yml`, `SRC/mosquitto_local_operator.conf`, `SRC/acl.local` | the live broker with the operator role: anonymous unchanged except the machine command leaf, which only `apkaudio-operator` writes (PLAN-3394.01); `SRC/mint_operator_credentials.sh` mints `SRC/operator/passwd` and copies `acl.local` to `SRC/operator/acl`, both handed to the broker's uid 1883 mode 0600 by `SRC/own_by_broker.sh` (a container chown without root; two printed `sudo` lines when even that fails), `SRC/test_operator_acl.sh` proves it on a throwaway broker |
 | `SRC/mosquitto_container.conf` | variant `launch.py` checks for |
 | `SRC/mosquitto_public_bridge*.conf` | the bridge and its include entry |
 | `SRC/public-retained-inventory.json` | snapshot of retained `APK.audio/…` topics once seen on the public broker (data only) |

@@ -3,10 +3,12 @@
 #     docker compose -f 'PODS/POD.databus/DATABUS.Broker.MQTT/Docker/docker-compose.yml' \
 #                    -f 'PODS/POD.databus/DATABUS.Broker.MQTT/Docker/docker-compose.operator.yml' \
 #                    up -d --no-deps --no-build mosquitto
-# Same broker, same ports, same aliases, same data volume; three mounts change:
-# the config (mosquitto_local_operator.conf), the ACL (acl.local) and the
-# minted password folder (SRC/operator/, gitignored). Anonymous clients keep
-# every topic they have today except the machine command leaf.
+# Same broker, same ports, same aliases, same data volume; two mounts change:
+# the config (mosquitto_local_operator.conf) and the minted folder SRC/operator/
+# (gitignored): passwd, and acl — the mint's copy of acl.local, because
+# mosquitto wants both owned by its uid 1883, mode 0600, which a file in git
+# cannot be (LOOSE-mosquitto21-perms). Anonymous clients keep every topic they
+# have today except the machine command leaf.
 # ⚠️ AN OVERLAY, NOT AN EDIT, ON PURPOSE: the plain stack must keep starting a
 #    working broker on a bench that has not minted SRC/operator/passwd.
 #    DockTor's ensure_broker starts the plain file when the broker is NOT
@@ -17,12 +19,6 @@ services:
       - type: bind
         source: "../SRC/mosquitto_local_operator.conf"
         target: /mosquitto/config/mosquitto.conf
-        read_only: true
-        bind:
-          propagation: rprivate
-      - type: bind
-        source: "../SRC/acl.local"
-        target: /mosquitto/config/acl
         read_only: true
         bind:
           propagation: rprivate
