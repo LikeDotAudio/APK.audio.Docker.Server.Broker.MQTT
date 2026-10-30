@@ -3,6 +3,7 @@
 The one MQTT broker every agent, plugin, the discovery engine, DockTor and the browser shell talk over
 (`Broker-Mosquitto`), and beside it `Broker-SqlCapture`, which subscribes to `APK.audio/#` and writes every
 topic **change** into the SQL delta capture. Every broker config in the ecosystem lives in `SRC/`.
+The wiki — principles, architecture, delivery — is in [Documentation/](Documentation/README.md).
 
 | | |
 |---|---|
@@ -50,16 +51,15 @@ Needs the external volume `apk-audio-logs` first, and `sql-proxy` (from `DATABAS
 for the capture. Editing `SRC/mosquitto_local.conf` needs only a container restart (it is a bind mount).
 
 ```sh
-PYTHONPATH='Documentation/🤝Standards and Protocols/Protocols' \
-  python3 'PODS/POD.databus/DATABUS.Broker.MQTT/DOCS/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py' --topic 'APK.audio/#'
+python3 'PODS/POD.databus/DATABUS.Broker.MQTT/Documentation/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py' --topic 'APK.audio/#'
 ```
 
 ### Testing
 
-No test suite in this repo. Checked 2026-10-30: `docker compose config -q` passes for `docker-compose.yml`,
-`+ public-bridge.broker-mosquitto.yml`, `docker-compose.portal-broker.yml` and `+ .host.yml`; it fails for the
-two dead public-bridge overlays. `mqtt_tester.py --help` runs with the `PYTHONPATH` above. The capture's Rust
-code is tested in `PLUGIN.SQL`.
+No test suite in this repo. Checked 2026-10-30: `docker compose config -q` passes for every file in `Docker/`
+(`docker-compose.yml`, `+ public-bridge.broker-mosquitto.yml`, `docker-compose.portal-broker.yml`, `+ .host.yml`).
+`mqtt_tester.py --timeout 2` printed 3059 messages from the live broker. The capture's Rust code is tested in
+`PLUGIN.SQL`.
 
 ## Philosophy
 
@@ -76,8 +76,8 @@ What this stack actually does, and where:
   status families cross, never retained, never inbound — `SRC/mosquitto_public_bridge.conf`.
 - **Record changes, not samples.** The capture's DeltaEngine writes a row only when a value changed, and
   ignores its own and noisy families (`topic_ignore` in `PLUGIN.SQL/SRC/config.ini`).
-- **Secrets never ride the bus.** `APK_SQL_*` come from the environment, never `config.ini`, because the
-  orchestrator publishes that file retained — compose `sql-capture.environment`.
+- **Secrets never ride the bus.** `APK_SQL_*` come from the environment, never `config.ini`, because
+  `apk-plugin-runner` publishes that file retained — compose `sql-capture.environment`.
 - **Pass the config, never default it.** `--config /app/config.ini` is explicit because the binary's compiled
   default path does not exist in the runtime image and a missing config exits 0 having done nothing —
   compose `sql-capture.command`.
