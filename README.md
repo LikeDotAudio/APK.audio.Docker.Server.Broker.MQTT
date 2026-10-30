@@ -18,7 +18,7 @@ topic **change** into the SQL delta capture. Every broker config in the ecosyste
 | Container | What it is |
 |---|---|
 | `Broker-Mosquitto` | Service `mosquitto`, image `eclipse-mosquitto:2.0`, config `SRC/mosquitto_local.conf` **bind-mounted** read-only. Ports `127.0.0.1:1883` (MQTT) and `127.0.0.1:9001` (WebSockets). Network aliases `mqtt`, `broker`, `mosquitto`, `Storage-Broker`, `Portal-Broker`. `restart: always`, label `apk.audio.protected=true` |
-| `Broker-SqlCapture` | Service `sql-capture`, built by `Docker/Dockerfile` from the repo root: `cargo build -p apkaudio-sql --bin sql-capture` in the `DISCOVERY.Engine` workspace (so every workspace member is COPYed), config `PLUGIN.SQL/SRC/config.ini`. Runs `--host ${BROKER_HOST:-mqtt} --port ${BROKER_PORT:-1883} --bus ${BUS_LABEL:-local}` and writes to `${APK_SQL_HOST:-sql-proxy}:3306` |
+| `Broker-SqlCapture` | Service `sql-capture`, built by `Docker/Dockerfile` from the repo root: `cargo build --locked --bin sql-capture` in `PLUGIN.SQL/SRC`, its own workspace (PLAN-3406.01) — only the contracts, `apk-plugin-runner` (with the plugin workspace's root manifest, for the runner's inherited edition) and that crate are COPYed, so a plugin edit does not rebuild this image; config `PLUGIN.SQL/SRC/config.ini`. Runs `--host ${BROKER_HOST:-mqtt} --port ${BROKER_PORT:-1883} --bus ${BUS_LABEL:-local}` and writes to `${APK_SQL_HOST:-sql-proxy}:3306` |
 
 **Protected.** DockTor never stops or removes `Broker-Mosquitto`; `ensure_broker` in
 `PODS/POD.manager/MANAGER.Docktor/K8/_common.sh` brings it up first and alone (`up -d --no-deps --no-build mosquitto`),

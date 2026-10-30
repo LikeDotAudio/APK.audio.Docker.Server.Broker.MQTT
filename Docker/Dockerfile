@@ -8,10 +8,10 @@
 # Everything else about the MQTT stack is mosquitto, an upstream image that
 # needs no recipe.
 # WHY THE CRATE IS NOT IN THIS FOLDER AND MUST NOT BE MOVED HERE: apkaudio-sql
-# is its own stack repo, PODS/POD.THICK/PLUGINS/PLUGIN.SQL (source in SRC/), a
-# member of the plugin workspace (PODS/POD.THICK/DISCOVERY.Engine/SRC). Hosting is a
-# COMPOSE fact, not a directory fact: this image builds the binary out of that
-# stack and runs it here.
+# is its own stack repo, PLUGIN.SQL under the THICK pod (source in SRC/). Hosting
+# is a COMPOSE fact, not a directory fact: this image builds the binary out of
+# that stack and runs it here. Since PLAN-3406.01 that crate is ITS OWN cargo
+# workspace with its own Cargo.lock, so this image copies only what it links.
 # ⚠️ The build context is the REPO ROOT (`context: ../../../..`), so every COPY below
 #    is repo-root-relative.
 
@@ -35,68 +35,30 @@ ENV CARGO_TARGET_DIR=/src/target
 
 COPY rust-toolchain.toml ./
 
-# THE WHOLE PLUGIN WORKSPACE, AT THE PATHS IT HAS IN A CHECKOUT. apkaudio-sql
-# is a member of APK:discovery/SRC/Cargo.toml, and cargo resolves all of a
-# workspace's members before it compiles one, so a tree with only
-# APK:plugin:SQL/SRC in it does not build. `-p apkaudio-sql` below is what keeps
-# the COMPILE down to one crate. Each member is its own stack repo at the pod
-# root, one COPY per SRC/ (a directory source copies its CONTENTS). The list is
-# APK:discovery/Docker/Dockerfile's; keep the two in step.
-# The destination MIRRORS the source, which makes the depth correct rather than
-# lucky: every member reaches contracts as `…/APK:BareMetal/SRC/contracts/rust`.
-# In a checkout that is a SYMLINK to <repo>/contracts, which COPY would carry as
-# a link pointing out of the image, so the two directories the crate needs are
-# copied as REAL paths to the place the link names. contracts/tokens rides along
-# and must: the contracts crate compiles the brand token in with include_str!.
-# JSON-array form because the tree contains directories with spaces. The cost is
-# bounded by the context-root .dockerignore.
+# ONLY WHAT sql-capture LINKS, AT THE PATHS IT HAS IN A CHECKOUT (PLAN-3406.01).
+# apkaudio-sql is the root of its own workspace, so cargo resolves it alone:
+#   contracts      apkaudio-contracts, reached as `…/NODE.BareMetal/SRC/contracts/rust`.
+#                  In a checkout that is a SYMLINK to <repo>/contracts, which COPY
+#                  would carry as a link pointing out of the image, so the two
+#                  directories are copied as REAL paths to where the link points.
+#                  tokens/ rides along: apkaudio-contracts include_str!s the brand token.
+#   the runner     apk-plugin-runner, by path. It inherits its edition from the
+#                  plugin workspace, so that workspace's ROOT MANIFEST comes too —
+#                  cargo reads it for `[workspace.package]` and never loads its
+#                  members, so none of the plugins is copied.
+#   the crate      PLUGIN.SQL/SRC, with its own Cargo.lock (--locked below).
+# A plugin edit no longer reaches this image's build cache; a runner or
+# contracts edit still does, because sql-capture links both.
+# JSON-array form because the tree contains directories with spaces.
 COPY ["contracts/rust",   "./PODS/POD.THICK/NODE.BareMetal/SRC/contracts/rust"]
 COPY ["contracts/tokens", "./PODS/POD.THICK/NODE.BareMetal/SRC/contracts/tokens"]
-COPY ["PODS/POD.THICK/LIBRARY/LIB.MAC_LOOKUP/SRC",    "./PODS/POD.THICK/LIBRARY/LIB.MAC_LOOKUP/SRC"]
-COPY ["PODS/POD.THICK/LIBRARY/LIB.EMBER/SRC",         "./PODS/POD.THICK/LIBRARY/LIB.EMBER/SRC"]
-COPY ["PODS/POD.THICK/LIBRARY/LIB.MQTT/SRC",          "./PODS/POD.THICK/LIBRARY/LIB.MQTT/SRC"]
-COPY ["PODS/POD.THICK/LIBRARY/LIB.NCP/SRC",           "./PODS/POD.THICK/LIBRARY/LIB.NCP/SRC"]
-COPY ["PODS/POD.THICK/LIBRARY/LIB.SMPTE2138/SRC",     "./PODS/POD.THICK/LIBRARY/LIB.SMPTE2138/SRC"]
-COPY ["PODS/POD.THICK/LIBRARY/LIB.SNMP/SRC",          "./PODS/POD.THICK/LIBRARY/LIB.SNMP/SRC"]
-COPY ["PODS/POD.THICK/LIBRARY/LIB.BENCH/SRC",         "./PODS/POD.THICK/LIBRARY/LIB.BENCH/SRC"]
-COPY ["PODS/POD.THICK/INSTRUMENTS",                     "./PODS/POD.THICK/INSTRUMENTS"]
-COPY ["PODS/POD.THICK/DATA/DATA.ESP32/SRC",        "./PODS/POD.THICK/DATA/DATA.ESP32/SRC"]
-COPY ["PODS/POD.THICK/DATA/DATA.NETWORK/SRC",      "./PODS/POD.THICK/DATA/DATA.NETWORK/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.AES67/SRC",      "./PODS/POD.THICK/PLUGINS/PLUGIN.AES67/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.AES70/SRC",      "./PODS/POD.THICK/PLUGINS/PLUGIN.AES70/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.DANTE/SRC",      "./PODS/POD.THICK/PLUGINS/PLUGIN.DANTE/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.MILAN/SRC",      "./PODS/POD.THICK/PLUGINS/PLUGIN.MILAN/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.PING/SRC",       "./PODS/POD.THICK/PLUGINS/PLUGIN.PING/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.SOUNDCARD_IN/SRC",  "./PODS/POD.THICK/PLUGINS/PLUGIN.SOUNDCARD_IN/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.SOUNDCARD_OUT/SRC", "./PODS/POD.THICK/PLUGINS/PLUGIN.SOUNDCARD_OUT/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.PTP/SRC",        "./PODS/POD.THICK/PLUGINS/PLUGIN.PTP/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.DNSSD/SRC",      "./PODS/POD.THICK/PLUGINS/PLUGIN.DNSSD/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.PRINTERS/SRC",   "./PODS/POD.THICK/PLUGINS/PLUGIN.PRINTERS/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.RAVENNA/SRC",    "./PODS/POD.THICK/PLUGINS/PLUGIN.RAVENNA/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.SAP/SRC",        "./PODS/POD.THICK/PLUGINS/PLUGIN.SAP/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.APPLETV/SRC",    "./PODS/POD.THICK/PLUGINS/PLUGIN.APPLETV/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.CHROMECAST/SRC", "./PODS/POD.THICK/PLUGINS/PLUGIN.CHROMECAST/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.PLAYSTATION/SRC", "./PODS/POD.THICK/PLUGINS/PLUGIN.PLAYSTATION/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.NETBOX/SRC",     "./PODS/POD.THICK/PLUGINS/PLUGIN.NETBOX/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.NETGEAR/SRC",    "./PODS/POD.THICK/PLUGINS/PLUGIN.NETGEAR/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.TRENDNET/SRC",   "./PODS/POD.THICK/PLUGINS/PLUGIN.TRENDNET/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.DESKTOP_MONITOR/SRC", "./PODS/POD.THICK/PLUGINS/PLUGIN.DESKTOP_MONITOR/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.SERIAL_COM/SRC", "./PODS/POD.THICK/PLUGINS/PLUGIN.SERIAL_COM/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.SPACENAVIGATOR/SRC", "./PODS/POD.THICK/PLUGINS/PLUGIN.SPACENAVIGATOR/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.MIDI/SRC",       "./PODS/POD.THICK/PLUGINS/PLUGIN.MIDI/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.NMOS/SRC",       "./PODS/POD.THICK/PLUGINS/PLUGIN.NMOS/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.NMOS_CONTROL/SRC", "./PODS/POD.THICK/PLUGINS/PLUGIN.NMOS_CONTROL/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.OSC/SRC",        "./PODS/POD.THICK/PLUGINS/PLUGIN.OSC/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC",        "./PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC"]
-COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.VISA/SRC",       "./PODS/POD.THICK/PLUGINS/PLUGIN.VISA/SRC"]
-# Last, because it is the one that names all the others: the workspace
-# manifest, the lockfile and RUNNER (apk-plugin-runner).
-COPY ["PODS/POD.THICK/DISCOVERY.Engine/SRC",     "./PODS/POD.THICK/DISCOVERY.Engine/SRC"]
-COPY ["PODS/POD.database/DATABASE.server.SQL", "./DOCKERS/DATABASE.server.SQL"]
+COPY ["PODS/POD.THICK/DISCOVERY.Engine/SRC/Cargo.toml", "./PODS/POD.THICK/DISCOVERY.Engine/SRC/Cargo.toml"]
+COPY ["PODS/POD.THICK/DISCOVERY.Engine/SRC/RUNNER",     "./PODS/POD.THICK/DISCOVERY.Engine/SRC/RUNNER"]
+COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC",          "./PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC"]
 
-RUN cargo build --release \
-      --manifest-path "PODS/POD.THICK/DISCOVERY.Engine/SRC/Cargo.toml" \
-      -p apkaudio-sql --bin sql-capture
+RUN cargo build --release --locked \
+      --manifest-path "PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC/Cargo.toml" \
+      --bin sql-capture
 
 # ---------- runtime ----------
 FROM debian:bookworm-slim AS runtime
