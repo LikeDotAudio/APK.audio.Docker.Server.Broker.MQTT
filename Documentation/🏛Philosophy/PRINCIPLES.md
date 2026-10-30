@@ -23,6 +23,4 @@ What this stack keeps, and where. Ecosystem rules are cited, not copied: the roo
 - **The broker's config is a bind mount, not baked** (law 8). `Docker/Dockerfile.broker` bakes it and builds, but no
   compose file uses it: DockTor's `ensure_broker` raises the broker with `up --no-build`, so a built image would leave a
   fresh bench without a bus. Editing `SRC/mosquitto_local.conf` today needs only a restart.
-- **The host overlay binds `SRC/mosquitto.conf` but not the `broker/passwd` and `broker/acl` it names**, so that overlay
-  cannot start until credentials reach the container some other way.
 - **The bridge overlay is three bind mounts** (entry, bench config, bridge) for the same reason as the first point.

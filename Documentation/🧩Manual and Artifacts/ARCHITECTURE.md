@@ -40,7 +40,7 @@ host tools ──127.0.0.1──────────┘          │        
 |---|---|
 | `Docker/docker-compose.yml` | the two services |
 | `Docker/docker-compose.portal-broker.yml` | `include:`s WEB.Traffic-Router, WEB.Frontend-Assets, WEB.OsApi, CLOCK.Heartbeat and this file; used by `launch.py` |
-| `Docker/docker-compose.portal-broker.host.yml` | host-networking overlay: broker on the host stack with `SRC/mosquitto.conf` |
+| `Docker/docker-compose.portal-broker.host.yml` | host-networking overlay: broker on the host stack with `SRC/mosquitto.conf` and `SRC/broker/` (passwd + acl) at `/broker` |
 | `Docker/public-bridge.broker-mosquitto.yml` | opt-in: swaps the config for `mosquitto_public_bridge_entry.conf` (`include_dir conf.d`) + bench config + bridge |
 | `Docker/Dockerfile` | multi-stage Rust build of `sql-capture` from `PLUGIN.SQL/SRC` (own workspace, `--locked`) |
 | `Docker/Dockerfile.broker` | mosquitto with `mosquitto_local.conf` baked in — built by nothing yet (see Principles) |

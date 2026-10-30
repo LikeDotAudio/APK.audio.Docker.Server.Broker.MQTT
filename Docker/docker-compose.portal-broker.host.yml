@@ -35,9 +35,14 @@ services:
     # variant must not follow the stack into host networking.
     # This file binds the LAN and pays for it with the three halves that make
     # that defensible (allow_anonymous false, password_file, acl_file). Mint the
-    # credentials into DATABUS.Broker.MQTT/SRC/broker/ BEFORE starting this
-    # overlay: with the listeners off loopback and no passwd/acl beside them,
-    # mosquitto exits at startup rather than coming up open.
+    # credentials BEFORE starting this overlay:
+    #     PODS/POD.databus/DATABUS.Broker.MQTT/SRC/mint_broker_credentials.sh
+    # writes SRC/broker/passwd and SRC/broker/acl (gitignored); the second bind
+    # below puts that folder at /broker, which is where the config's relative
+    # `broker/passwd` and `broker/acl` resolve (the image's working dir is /).
+    # Without the folder the bind refuses (create_host_path: false) and compose
+    # names the missing path, rather than creating an empty directory that
+    # mosquitto would exit on.
     volumes:
       # Long form, not "src:dst:ro": this path resolves through two colons and
       # the short form splits on `:`.
@@ -56,6 +61,13 @@ services:
         read_only: true
         bind:
           propagation: rprivate
+      - type: bind
+        source: "../../../POD.databus/DATABUS.Broker.MQTT/SRC/broker"
+        target: /broker
+        read_only: true
+        bind:
+          propagation: rprivate
+          create_host_path: false
       - type: volume
         source: broker-data
         target: /mosquitto/data

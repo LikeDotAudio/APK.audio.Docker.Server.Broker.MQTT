@@ -12,6 +12,6 @@
 ## Not automated
 
 - No CI and no registry; images are local.
-- Broker credentials for the authenticated config (`broker/passwd`, `broker/acl`) are minted by hand and nothing mounts them.
+- Broker credentials for the authenticated config are minted per bench by `SRC/mint_broker_credentials.sh` into `SRC/broker/` (gitignored); the host overlay binds that folder at `/broker` and refuses to start without it.
 - The public bridge is opt-in by adding the overlay by hand.
 - A config edit reaches the running broker only by a restart, which DockTor will not do to a protected container on its own.
