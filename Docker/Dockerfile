@@ -42,7 +42,11 @@ COPY rust-toolchain.toml ./
 #                  would carry as a link pointing out of the image, so the two
 #                  directories are copied as REAL paths to where the link points.
 #                  tokens/ rides along: apkaudio-contracts include_str!s the brand token.
-#   the runner     apk-plugin-runner, by path. It inherits its edition from the
+#   SDK patch      the crate names both from APK.plugin.SDK by tag (it builds from
+#                  its own repository); the two `--config patch…` below point them
+#                  back at the copied paths, so this build never fetches GitHub
+#                  and the --locked lockfile records them as path packages.
+#   the runner     apk-plugin-runner, patched to its path. It inherits its edition from the
 #                  plugin workspace, so that workspace's ROOT MANIFEST comes too —
 #                  cargo reads it for `[workspace.package]` and never loads its
 #                  members, so none of the plugins is copied.
@@ -57,6 +61,8 @@ COPY ["PODS/POD.THICK/DISCOVERY.Engine/SRC/RUNNER",     "./PODS/POD.THICK/DISCOV
 COPY ["PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC",          "./PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC"]
 
 RUN cargo build --release --locked \
+      --config 'patch."https://github.com/LikeDotAudio/APK.plugin.SDK".apk-plugin-runner.path="PODS/POD.THICK/DISCOVERY.Engine/SRC/RUNNER"' \
+      --config 'patch."https://github.com/LikeDotAudio/APK.plugin.SDK".apkaudio-contracts.path="PODS/POD.THICK/NODE.BareMetal/SRC/contracts/rust"' \
       --manifest-path "PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC/Cargo.toml" \
       --bin sql-capture
 
