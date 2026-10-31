@@ -16,6 +16,11 @@
 - The public bridge is opt-in by adding the overlay by hand.
 - A config edit reaches the running broker only by a restart, which DockTor will not do to a protected container on its own.
 
+## Delivered 2026-10-31: portable file names (no `:` `|` or case twins)
+
+- The monorepo now checks out on Windows and macOS: no tracked name holds `<>:"|?*`, a trailing dot or space, a device name or a case-only twin. Colon folders became dot folders (the POD.x convention).
+- References to the renamed folders updated (`DATABASE.schema.SQL`). Docs/comments only, no behaviour change.
+
 ## Delivered from the 2026-10-30 audit
 
 - **Docker bus authorization at the broker (for MANAGER.Docktor #2)** — `SRC/acl.local` (the operator ACL)
