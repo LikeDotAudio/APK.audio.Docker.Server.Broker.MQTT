@@ -6,17 +6,19 @@
 #     APK_MQTT_OPERATOR_PASSWORD=… APK_MQTT_MACHINE_PASSWORD=… ./SRC/mint_operator_credentials.sh
 #     ./SRC/mint_operator_credentials.sh            # unset ones are generated and printed ONCE
 #     ./SRC/mint_operator_credentials.sh <dir>      # anywhere else (the ACL test uses a temp dir)
-# Four identities, the four acl.local names:
+# Five identities, the five acl.local names:
 #   apkaudio-operator       the shell (Portal-OsApi) — the only writer of machine commands
 #   apkaudio-machine        a machine agent's ear — may hear a command, nothing else
 #   apkaudio-docktor        DockTor's docker-bus client — hears docker/request, answers on reply/#
 #   apkaudio-docker-engine  the discovery engine's launcher — asks docker/request, hears reply/#
+#   apkaudio-baremetal-launcher  NODE.BareMetal's instrument launcher — the same, for instruments
 # Give the same values to the processes that use them, from the environment
 # and never from a config.ini (those are published to the bus retained):
 #   Portal-OsApi        APK_MQTT_OPERATOR_USERNAME=apkaudio-operator APK_MQTT_OPERATOR_PASSWORD=…
 #   PLUGIN.MACHINE APK_MACHINE_MQTT_USERNAME=apkaudio-machine  APK_MACHINE_MQTT_PASSWORD=…
 #   DockTor             APK_DOCKTOR_MQTT_USERNAME=apkaudio-docktor APK_DOCKTOR_MQTT_PASSWORD=…
 #   APK-Discovery-Engine APK_DOCKER_BUS_MQTT_USERNAME=apkaudio-docker-engine APK_DOCKER_BUS_MQTT_PASSWORD=…
+#   Node-BareMetal      APK_LAUNCHER_MQTT_USERNAME=apkaudio-baremetal-launcher APK_LAUNCHER_MQTT_PASSWORD=…
 # NOTHING HERE GOES IN GIT: SRC/operator/ is gitignored. An existing passwd is
 # never overwritten — delete it to re-mint; run again with it in place and the
 # acl is refreshed from acl.local (the broker reads it at start or SIGHUP) and
@@ -57,6 +59,7 @@ IDENTITIES=(
     "apkaudio-machine APK_MQTT_MACHINE_PASSWORD"
     "apkaudio-docktor APK_MQTT_DOCKTOR_PASSWORD"
     "apkaudio-docker-engine APK_MQTT_DOCKER_ENGINE_PASSWORD"
+    "apkaudio-baremetal-launcher APK_MQTT_BAREMETAL_LAUNCHER_PASSWORD"
 )
 
 if [ -e "$DIR/passwd" ]; then

@@ -58,7 +58,7 @@ topic read APK.audio/System/BareMetal/+/+/outgoing/command
 topic read APK.audio/System/BareMetal/+/+/+/outgoing/command
 topic read APK.audio/System/BareMetal/+/+/+/+/outgoing/command
 
-# ── The Docker bus: one asker, one answerer (2026-10-30 audit, DockTor #2) ───
+# ── The Docker bus: two askers, one answerer (2026-10-30 audit, DockTor #2) ──
 # DockTor's docker_bus client connects as apkaudio-docktor (env
 # APK_DOCKTOR_MQTT_USERNAME/PASSWORD); its event client stays anonymous. The
 # discovery engine's launcher transport connects as apkaudio-docker-engine
@@ -70,5 +70,15 @@ topic read APK.audio/System/ContainerManager/docker/request
 topic write APK.audio/System/ContainerManager/docker/reply/#
 
 user apkaudio-docker-engine
+topic write APK.audio/System/ContainerManager/docker/request
+topic read APK.audio/System/ContainerManager/docker/reply/#
+
+# NODE.BareMetal's instrument launcher (BM-11, 2026-10-30): the node holds no
+# Docker socket and asks DockTor for instrument containers as this identity
+# (APK_LAUNCHER_MQTT_USERNAME/PASSWORD). Its reply segment is
+# baremetal-launcher-<host>-<pid>; an ACL `topic` cannot match a prefix inside
+# a level, so it reads reply/# like the engine. What it may ASK is DockTor's
+# allow-list (docker_bus.py), not this file.
+user apkaudio-baremetal-launcher
 topic write APK.audio/System/ContainerManager/docker/request
 topic read APK.audio/System/ContainerManager/docker/reply/#

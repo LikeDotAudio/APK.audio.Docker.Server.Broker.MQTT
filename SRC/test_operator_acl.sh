@@ -21,6 +21,8 @@
 #  12  apkaudio-docktor's reply reaches the engine; an anonymous # reader hears neither
 #  13  an anonymous forged reply never reaches the engine
 #  14  the operator cannot publish a docker/request either
+#  15  apkaudio-baremetal-launcher's docker/request reaches DockTor, and DockTor's
+#      reply on its baremetal-launcher-<host>-<pid> segment reaches it (BM-11)
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PORT="${1:-18830}"
@@ -34,8 +36,10 @@ OP_PASS="op-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 MA_PASS="ma-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 DT_PASS="dt-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 EN_PASS="en-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
+BL_PASS="bl-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 APK_MQTT_OPERATOR_PASSWORD="$OP_PASS" APK_MQTT_MACHINE_PASSWORD="$MA_PASS" \
 APK_MQTT_DOCKTOR_PASSWORD="$DT_PASS" APK_MQTT_DOCKER_ENGINE_PASSWORD="$EN_PASS" \
+APK_MQTT_BAREMETAL_LAUNCHER_PASSWORD="$BL_PASS" \
     "$HERE/mint_operator_credentials.sh" "$TMP/operator" >/dev/null || exit 1
 # The test config listens only on the test port; the rest is the real file.
 sed -e "s/^listener 1883 .*/listener $PORT 0.0.0.0/" -e '/^listener 9001/,/^protocol websockets/d' \
@@ -94,6 +98,14 @@ hears 2 -t "$REP" "${EN[@]}" -- -t "$REP" -m "PING-$$" \
     && bad "13 an anonymous FORGED reply reached the engine" || ok "13 anonymous forged reply dropped"
 hears 2 -t "$REQ" "${DT[@]}" -- -t "$REQ" -m "PING-$$" -u apkaudio-operator -P "$OP_PASS" \
     && bad "14 the operator's docker/request reached DockTor" || ok "14 operator cannot drive the docker bus"
+BL=(-u apkaudio-baremetal-launcher -P "$BL_PASS")
+BLREP='APK.audio/System/ContainerManager/docker/reply/baremetal-launcher-acltest-1'
+hears 3 -t "$REQ" "${DT[@]}" -- -t "$REQ" -m "PING-$$" "${BL[@]}" \
+    && ok "15a launcher's docker/request reaches apkaudio-docktor" || bad "15a launcher docker/request"
+hears 3 -t "$BLREP" "${BL[@]}" -- -t "$BLREP" -m "PING-$$" "${DT[@]}" \
+    && ok "15b DockTor's reply reaches the launcher" || bad "15b launcher reply"
+hears 2 -t "$BLREP" "${BL[@]}" -- -t "$BLREP" -m "PING-$$" \
+    && bad "15c an anonymous forged reply reached the launcher" || ok "15c anonymous forged launcher reply dropped"
 docker logs "$NAME" 2>&1 | grep -iE "warn|error" | sed 's/^/   broker: /'
 echo "— $pass passed, $fail failed (throwaway broker $NAME on :$PORT, $(docker exec "$NAME" mosquitto -h 2>/dev/null | head -1))"
 [ "$fail" -eq 0 ]

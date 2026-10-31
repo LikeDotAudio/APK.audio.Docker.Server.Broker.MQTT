@@ -51,3 +51,16 @@
 - **public-retained-inventory.json removed** — it had no reader in this tree; recoverable from git at
   `f361740:SRC/public-retained-inventory.json`.
 
+### For NODE.BareMetal BM-11 (2026-10-30): the instrument launcher's identity
+
+- **`apkaudio-baremetal-launcher`** — `SRC/acl.local` and `SRC/acl.example` let it publish
+  `ContainerManager/docker/request` and read `…/docker/reply/#` (its segment is `baremetal-launcher-<host>-<pid>`,
+  and an ACL `topic` cannot match a prefix inside one level, so it reads the reply tree like the engine; what it
+  may ASK is DockTor's allow-list). `apkaudio-docktor` already writes `reply/#`. Minted by
+  `SRC/mint_operator_credentials.sh` (`APK_MQTT_BAREMETAL_LAUNCHER_PASSWORD`; added to an already-minted bench
+  without touching the others) and `SRC/mint_broker_credentials.sh`. NODE.BareMetal reads it from
+  `APK_LAUNCHER_MQTT_USERNAME`/`_PASSWORD`. Verified: `SRC/test_operator_acl.sh` 19/19 (new 15a–c: launcher
+  request reaches DockTor, DockTor's reply reaches the launcher, a forged anonymous reply does not).
+  **Not applied to the live broker**: same mint + restart with the operator overlay as the other docker-bus
+  identities.
+
