@@ -30,9 +30,9 @@ services:
     # the bridge siblings use, and their own host overlays re-point them.
     networks: !reset {}
     # The AUTHENTICATED config, deliberately: host mode removes the port
-    # mapping, and the mapping is the only thing that makes
-    # mosquitto_container.conf allow_anonymous true defensible, so the container
-    # variant must not follow the stack into host networking.
+    # mapping, and the mapping is the only thing that makes an anonymous
+    # config (mosquitto_local.conf) defensible, so it must not follow the stack
+    # into host networking.
     # This file binds the LAN and pays for it with the three halves that make
     # that defensible (allow_anonymous false, password_file, acl_file). Mint the
     # credentials BEFORE starting this overlay:

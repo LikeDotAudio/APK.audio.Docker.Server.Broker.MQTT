@@ -19,7 +19,7 @@ The wiki — principles, architecture, delivery — is in [Documentation/](Docum
 | Container | What it is |
 |---|---|
 | `Broker-Mosquitto` | Service `mosquitto`, image `broker-mosquitto:local` (built from `Docker/Dockerfile.broker`), config `SRC/mosquitto_local.conf` **baked in** — edit it, then rebuild. Ports `127.0.0.1:1883` (MQTT) and `127.0.0.1:9001` (WebSockets). Network aliases `mqtt`, `broker`, `mosquitto`, `Storage-Broker`, `Portal-Broker`. `restart: always`, label `apk.audio.protected=true` |
-| `Broker-SqlCapture` | Service `sql-capture`, built by `Docker/Dockerfile` from the repo root: `cargo build --locked --bin sql-capture` in `PLUGIN.SQL/SRC`, its own workspace (PLAN-3406.01) — only the contracts, `apk-plugin-runner` (with the plugin workspace's root manifest, for the runner's inherited edition) and that crate are COPYed, so a plugin edit does not rebuild this image; config `PLUGIN.SQL/SRC/config.ini`. Runs `--host ${BROKER_HOST:-mqtt} --port ${BROKER_PORT:-1883} --bus ${BUS_LABEL:-local}` and writes to `${APK_SQL_HOST:-sql-proxy}:3306` |
+| `Broker-SqlCapture` | Service `sql-capture`, image `broker-sqlcapture:local` built by **PLUGIN.SQL's own** `Docker/Dockerfile` with `PLUGIN.SQL/SRC` as the whole context (`--locked` against the `sdk-v0.5` tags its Cargo.lock records); config `PLUGIN.SQL/SRC/config.ini` at `/app/config.ini`. This stack hosts it and builds nothing of another repo's. Runs `--host ${BROKER_HOST:-mqtt} --port ${BROKER_PORT:-1883} --bus ${BUS_LABEL:-local}` and writes to `${APK_SQL_HOST:-sql-proxy}:3306` |
 
 **Protected.** DockTor never stops or removes `Broker-Mosquitto`; `ensure_broker` in
 `PODS/POD.manager/MANAGER.Docktor/K8/_common.sh` brings it up first and alone (`up -d --no-deps --no-build mosquitto`, with `-f Docker/docker-compose.operator.yml` added once `SRC/operator/` holds a minted passwd and acl),
@@ -37,7 +37,6 @@ and stack verbs walk this stack in two halves so a failed capture build cannot h
 | `Docker/Dockerfile.broker` | The broker image: `eclipse-mosquitto:2.0.22` (pinned) with `mosquitto_local.conf` baked in (context `SRC/`), built by the compose file and by DockTor's `ensure_broker` when missing |
 | `SRC/mosquitto_local.conf` | The live config: listeners `1883`/`9001` on `0.0.0.0`, `allow_anonymous true`, persistence, unbounded queues |
 | `SRC/mosquitto.conf` + `SRC/acl.example` | The worked authenticated version: `allow_anonymous false`, `password_file`, `acl_file`, per-role ACL (`apkaudio-agent`, `-ui`, `-operator`, `-machine`) |
-| `SRC/mosquitto_container.conf` | **Retired, loaded by nothing** — kept only while `launch.py` lists it in `REQUIRED` (handoff filed); `mosquitto_local.conf` is the one anonymous variant |
 | `SRC/mosquitto_public_bridge.conf` | What crosses to the public broker (`out` only: `System/Agents/#`, `System/Missions/#`, `System/ContainerManager/#`, no retain) and why |
 | `Documentation/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py` | Subscribe and print; self-contained (`--broker`/`--port`, else `APK_MQTT_HOST`/`APK_MQTT_PORT`, else `127.0.0.1:1883`; `APK_MQTT_USERNAME`/`PASSWORD` when set) |
 
