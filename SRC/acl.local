@@ -82,3 +82,14 @@ topic read APK.audio/System/ContainerManager/docker/reply/#
 user apkaudio-baremetal-launcher
 topic write APK.audio/System/ContainerManager/docker/request
 topic read APK.audio/System/ContainerManager/docker/reply/#
+
+# ── An ESP32 board: writes only under its own node id (2026-10-31) ──────────
+# The board connects as apkaudio-esp32 with its node id as the MQTT client id,
+# and may publish under APK.audio/System/BareMetal/ESP32/<that id>/ and nowhere
+# else (this user block holds no `topic` line, so nothing else is granted).
+# ⚠️ `pattern` LINES ARE GLOBAL IN MOSQUITTO: they apply to every client, under
+# whichever `user` they are written. For anonymous clients that grants nothing
+# new (they already read and write `#`); for the other identities it adds only
+# a write under ESP32/<their own client id>/, which no board uses.
+user apkaudio-esp32
+pattern write APK.audio/System/BareMetal/ESP32/%c/#

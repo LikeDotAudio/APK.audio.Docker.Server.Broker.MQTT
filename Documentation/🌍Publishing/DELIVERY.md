@@ -96,3 +96,13 @@
   **Needs owner:** `APK_DEPS_TOKEN` is empty in `~/.apk.secrets.env`, so a rebuild of `broker-sqlcapture:local`
   waits on the owner setting it (the running Broker-SqlCapture is unaffected).
 
+### ESP32 board identity (2026-10-31)
+
+- **`apkaudio-esp32`** — `SRC/acl.local` and `SRC/acl.example` add the user with
+  `pattern write APK.audio/System/BareMetal/ESP32/%c/#` (the board's MQTT client id is its node id), and no other
+  grant. Mosquitto applies `pattern` lines to every client; for anonymous that adds nothing (it already writes
+  `#`), for the other identities only a write under `ESP32/<their own client id>/`. Minted by
+  `SRC/mint_operator_credentials.sh` (`APK_MQTT_ESP32_PASSWORD`, added to an already-minted bench) and
+  `SRC/mint_broker_credentials.sh`. Verified: `SRC/test_operator_acl.sh` 23/23 (new 16a–d: own subtree delivered,
+  another board's id / outside the subtree / the docker bus refused). Live after the owner re-mints and restarts.
+

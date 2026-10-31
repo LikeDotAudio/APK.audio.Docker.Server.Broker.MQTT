@@ -23,6 +23,7 @@
 #  14  the operator cannot publish a docker/request either
 #  15  apkaudio-baremetal-launcher's docker/request reaches DockTor, and DockTor's
 #      reply on its baremetal-launcher-<host>-<pid> segment reaches it (BM-11)
+#  16  apkaudio-esp32 writes under BareMetal/ESP32/<its own client id>/ and nowhere else
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PORT="${1:-18830}"
@@ -37,9 +38,10 @@ MA_PASS="ma-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 DT_PASS="dt-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 EN_PASS="en-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 BL_PASS="bl-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
+E3_PASS="e3-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 APK_MQTT_OPERATOR_PASSWORD="$OP_PASS" APK_MQTT_MACHINE_PASSWORD="$MA_PASS" \
 APK_MQTT_DOCKTOR_PASSWORD="$DT_PASS" APK_MQTT_DOCKER_ENGINE_PASSWORD="$EN_PASS" \
-APK_MQTT_BAREMETAL_LAUNCHER_PASSWORD="$BL_PASS" \
+APK_MQTT_BAREMETAL_LAUNCHER_PASSWORD="$BL_PASS" APK_MQTT_ESP32_PASSWORD="$E3_PASS" \
     "$HERE/mint_operator_credentials.sh" "$TMP/operator" >/dev/null || exit 1
 # The test config listens only on the test port; the rest is the real file.
 sed -e "s/^listener 1883 .*/listener $PORT 0.0.0.0/" -e '/^listener 9001/,/^protocol websockets/d' \
@@ -106,6 +108,17 @@ hears 3 -t "$BLREP" "${BL[@]}" -- -t "$BLREP" -m "PING-$$" "${DT[@]}" \
     && ok "15b DockTor's reply reaches the launcher" || bad "15b launcher reply"
 hears 2 -t "$BLREP" "${BL[@]}" -- -t "$BLREP" -m "PING-$$" \
     && bad "15c an anonymous forged reply reached the launcher" || ok "15c anonymous forged launcher reply dropped"
+E3=(-u apkaudio-esp32 -P "$E3_PASS" -i esp32-node-7)
+OWN='APK.audio/System/BareMetal/ESP32/esp32-node-7/telemetry'
+hears 3 -t "$OWN" -- -t "$OWN" -m "PING-$$" "${E3[@]}" \
+    && ok "16a the ESP32 writes under its own client id" || bad "16a ESP32 own subtree"
+hears 2 -t 'APK.audio/System/BareMetal/ESP32/esp32-node-8/telemetry' -- \
+    -t 'APK.audio/System/BareMetal/ESP32/esp32-node-8/telemetry' -m "PING-$$" "${E3[@]}" \
+    && bad "16b the ESP32 wrote under ANOTHER board's id" || ok "16b the ESP32 cannot write under another board's id"
+hears 2 -t 'APK.audio/Gui/acltest' -- -t 'APK.audio/Gui/acltest' -m "PING-$$" "${E3[@]}" \
+    && bad "16c the ESP32 wrote outside its subtree" || ok "16c the ESP32 cannot write outside its subtree"
+hears 2 -t "$REQ" "${DT[@]}" -- -t "$REQ" -m "PING-$$" "${E3[@]}" \
+    && bad "16d the ESP32 reached the docker bus" || ok "16d the ESP32 cannot drive the docker bus"
 docker logs "$NAME" 2>&1 | grep -iE "warn|error" | sed 's/^/   broker: /'
 echo "— $pass passed, $fail failed (throwaway broker $NAME on :$PORT, $(docker exec "$NAME" mosquitto -h 2>/dev/null | head -1))"
 [ "$fail" -eq 0 ]

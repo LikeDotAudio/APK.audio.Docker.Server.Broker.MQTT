@@ -6,12 +6,13 @@
 #     APK_MQTT_OPERATOR_PASSWORD=… APK_MQTT_MACHINE_PASSWORD=… ./SRC/mint_operator_credentials.sh
 #     ./SRC/mint_operator_credentials.sh            # unset ones are generated and printed ONCE
 #     ./SRC/mint_operator_credentials.sh <dir>      # anywhere else (the ACL test uses a temp dir)
-# Five identities, the five acl.local names:
+# Six identities, the six acl.local names:
 #   apkaudio-operator       the shell (Portal-OsApi) — the only writer of machine commands
 #   apkaudio-machine        a machine agent's ear — may hear a command, nothing else
 #   apkaudio-docktor        DockTor's docker-bus client — hears docker/request, answers on reply/#
 #   apkaudio-docker-engine  the discovery engine's launcher — asks docker/request, hears reply/#
 #   apkaudio-baremetal-launcher  NODE.BareMetal's instrument launcher — the same, for instruments
+#   apkaudio-esp32          an ESP32 board — writes only under BareMetal/ESP32/<its client id>/
 # Give the same values to the processes that use them, from the environment
 # and never from a config.ini (those are published to the bus retained):
 #   Portal-OsApi        APK_MQTT_OPERATOR_USERNAME=apkaudio-operator APK_MQTT_OPERATOR_PASSWORD=…
@@ -60,6 +61,7 @@ IDENTITIES=(
     "apkaudio-docktor APK_MQTT_DOCKTOR_PASSWORD"
     "apkaudio-docker-engine APK_MQTT_DOCKER_ENGINE_PASSWORD"
     "apkaudio-baremetal-launcher APK_MQTT_BAREMETAL_LAUNCHER_PASSWORD"
+    "apkaudio-esp32 APK_MQTT_ESP32_PASSWORD"
 )
 
 if [ -e "$DIR/passwd" ]; then
