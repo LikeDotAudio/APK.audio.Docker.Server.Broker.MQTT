@@ -18,7 +18,7 @@ The wiki — principles, architecture, delivery — is in [Documentation/](Docum
 
 | Container | What it is |
 |---|---|
-| `Broker-Mosquitto` | Service `mosquitto`, image `eclipse-mosquitto:2.0`, config `SRC/mosquitto_local.conf` **bind-mounted** read-only. Ports `127.0.0.1:1883` (MQTT) and `127.0.0.1:9001` (WebSockets). Network aliases `mqtt`, `broker`, `mosquitto`, `Storage-Broker`, `Portal-Broker`. `restart: always`, label `apk.audio.protected=true` |
+| `Broker-Mosquitto` | Service `mosquitto`, image `broker-mosquitto:local` (built from `Docker/Dockerfile.broker`), config `SRC/mosquitto_local.conf` **baked in** — edit it, then rebuild. Ports `127.0.0.1:1883` (MQTT) and `127.0.0.1:9001` (WebSockets). Network aliases `mqtt`, `broker`, `mosquitto`, `Storage-Broker`, `Portal-Broker`. `restart: always`, label `apk.audio.protected=true` |
 | `Broker-SqlCapture` | Service `sql-capture`, built by `Docker/Dockerfile` from the repo root: `cargo build --locked --bin sql-capture` in `PLUGIN.SQL/SRC`, its own workspace (PLAN-3406.01) — only the contracts, `apk-plugin-runner` (with the plugin workspace's root manifest, for the runner's inherited edition) and that crate are COPYed, so a plugin edit does not rebuild this image; config `PLUGIN.SQL/SRC/config.ini`. Runs `--host ${BROKER_HOST:-mqtt} --port ${BROKER_PORT:-1883} --bus ${BUS_LABEL:-local}` and writes to `${APK_SQL_HOST:-sql-proxy}:3306` |
 
 **Protected.** DockTor never stops or removes `Broker-Mosquitto`; `ensure_broker` in
@@ -33,7 +33,7 @@ and stack verbs walk this stack in two halves so a failed capture build cannot h
 | `Docker/docker-compose.portal-broker.host.yml` | Host-networking overlay (multicast/mDNS do not cross a bridge) |
 | `Docker/docker-compose.operator.yml` | Opt-in overlay (PLAN-3394.01): the live broker with the operator role — `SRC/mosquitto_local_operator.conf` + minted `SRC/operator/passwd` and `SRC/operator/acl` (the mint's copy of `SRC/acl.local`, both owner 1883 mode 0600, as mosquitto wants — `SRC/own_by_broker.sh`); anonymous keeps every topic but the machine command leaf (`…/BareMetal/…/outgoing/command`), which only `apkaudio-operator` may write. Mint with `SRC/mint_operator_credentials.sh`; prove with `SRC/test_operator_acl.sh` (throwaway broker) |
 | `Docker/public-bridge.broker-mosquitto.yml` | Opt-in overlay: swaps the config for `SRC/mosquitto_public_bridge_entry.conf` + `conf.d/` with the bridge to `test.mosquitto.org` |
-| `Docker/Dockerfile.broker` | A mosquitto image with `mosquitto_local.conf` baked in (context `SRC/`). **No compose file builds it**; the broker uses the bind mount until DockTor's `ensure_broker` (`up --no-build`) can raise a built image — an open owner decision |
+| `Docker/Dockerfile.broker` | The broker image: mosquitto with `mosquitto_local.conf` baked in (context `SRC/`), built by the compose file and by DockTor's `ensure_broker` when missing |
 | `SRC/mosquitto_local.conf` | The live config: listeners `1883`/`9001` on `0.0.0.0`, `allow_anonymous true`, persistence, unbounded queues |
 | `SRC/mosquitto.conf` + `SRC/acl.example` | The worked authenticated version: `allow_anonymous false`, `password_file`, `acl_file`, per-role ACL (`apkaudio-agent`, `-ui`, `-operator`, `-machine`) |
 | `SRC/mosquitto_container.conf` | Variant read by `launch.py` |

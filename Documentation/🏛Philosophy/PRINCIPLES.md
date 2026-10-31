@@ -20,7 +20,7 @@ What this stack keeps, and where. Ecosystem rules are cited, not copied: the roo
 
 ## Where the code bends a rule
 
-- **The broker's config is a bind mount, not baked** (law 8). `Docker/Dockerfile.broker` bakes it and builds, but no
-  compose file uses it: DockTor's `ensure_broker` raises the broker with `up --no-build`, so a built image would leave a
-  fresh bench without a bus. Editing `SRC/mosquitto_local.conf` today needs only a restart.
+- **The broker's config is baked** (law 8, owner decision 2026-10-30): `Docker/Dockerfile.broker` copies
+  `SRC/mosquitto_local.conf` into `broker-mosquitto:local`, which the compose file builds and DockTor's `ensure_broker`
+  builds when it is missing. Editing the `.conf` now means a rebuild (`up -d --no-deps --build mosquitto`), not a restart.
 - **The bridge overlay is three bind mounts** (entry, bench config, bridge) for the same reason as the first point.

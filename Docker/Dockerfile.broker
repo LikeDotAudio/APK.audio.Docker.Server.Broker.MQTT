@@ -1,13 +1,10 @@
-# PODS/POD.databus/DATABUS.Broker.MQTT — the house broker image (NOT YET USED).
+# PODS/POD.databus/DATABUS.Broker.MQTT — the house broker image.
 # mosquitto WITH ITS CONFIG BAKED IN. The whole recipe is putting
 # mosquitto_local.conf where the upstream entrypoint already looks for it.
 #   docker build -f Docker/Dockerfile.broker -t broker-mosquitto:local SRC
-# ⚠️ NO COMPOSE FILE BUILDS THIS TODAY. Broker-Mosquitto runs the pulled
-#    eclipse-mosquitto:2.0 with SRC/mosquitto_local.conf bind-mounted
-#    (Docker/docker-compose.yml); DockTor's up.sh, purpose.sh and _common.sh say
-#    the same. Switching the service to this image also needs DockTor's
-#    ensure_broker, which runs `up --no-build`, to build or find the image
-#    first — otherwise a fresh bench cannot raise its broker.
+# THIS IS THE BROKER (owner decision 2026-10-30): Docker/docker-compose.yml builds
+#    broker-mosquitto:local from it, and DockTor's ensure_broker builds it when the
+#    image is missing, so a fresh bench can still raise its broker.
 # WHY BAKE AT ALL. The core stack once reached the config through a host bind of
 # /tmp/apk_mqtt_config/mosquitto.conf; /tmp is cleared on reboot, and when a bind
 # SOURCE does not exist the daemon CREATES it as a root-owned DIRECTORY, which

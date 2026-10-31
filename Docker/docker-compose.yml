@@ -33,7 +33,16 @@ services:
   #    another stack broker with this config, and only the colon-in-source bind
   #    defect stopped it. Distinct container names never protected anything.
   mosquitto:
-    image: eclipse-mosquitto:2.0
+    # BAKED, NOT BOUND (Dockers law 8; owner decision 2026-10-30). The config is
+    # COPYed into broker-mosquitto:local by Docker/Dockerfile.broker, so the
+    # container is a photograph of SRC/mosquitto_local.conf at build time and no
+    # host path can go missing under it. Editing the .conf now means a rebuild:
+    #   docker compose -f Docker/docker-compose.yml up -d --no-deps --build mosquitto
+    # The operator and public-bridge overlays still bind over the baked file.
+    image: broker-mosquitto:local
+    build:
+      context: ../SRC
+      dockerfile: ../Docker/Dockerfile.broker
     container_name: Broker-Mosquitto
     # ALWAYS, AND PROTECTED. The bus every agent, the discovery engine and
     # DockTor talk over. `always` brings it back after a crash and after a
@@ -64,19 +73,6 @@ services:
           - Storage-Broker
           - Portal-Broker
     volumes:
-      # LONG FORM, not "./mosquitto_local.conf:/mosquitto/…": the short form
-      # splits on `:` and the source contains two, so docker refuses with "too
-      # many colons".
-      # ⚠️ `bind:` IS LOAD-BEARING: the long form alone does NOT survive a colon
-      #    in the source — compose 2.40 collapses it back into
-      #    source:target:mode and the daemon refuses. Any bind: sub-key makes
-      #    compose use the Mounts API, where the source is its own field.
-      - type: bind
-        source: "../SRC/mosquitto_local.conf"
-        target: /mosquitto/config/mosquitto.conf
-        read_only: true
-        bind:
-          propagation: rprivate
       - type: volume
         source: broker-data
         target: /mosquitto/data
