@@ -109,6 +109,12 @@ services:
       # capture; it no longer builds another repo's crate from the monorepo root.
       context: "../../../POD.THICK/PLUGINS/PLUGIN.SQL/SRC"
       dockerfile: "../Docker/Dockerfile"     # relative to the context
+      # THE PRIVATE-DEPENDENCY TOKEN, AS A BUILD SECRET (PLUGIN.SQL 974859e):
+      # sql-capture links LIB.MQTT, a private repo, so cargo needs a GitHub token
+      # to fetch it. A BuildKit secret is mounted for that RUN only and never
+      # lands in a layer, the image or git. Its value is APK_DEPS_TOKEN from the
+      # environment of whoever builds (the owner's ~/.apk.secrets.env).
+      secrets: [apk_deps_token]
     image: broker-sqlcapture:local
     container_name: Broker-SqlCapture
     restart: unless-stopped
@@ -160,6 +166,11 @@ services:
     # and the backups, and a second database here would be a second copy of the
     # one table that is supposed to be the timeline. Both files declare
     # `name: apk-audio`, which is what puts `sql-proxy` on this network.
+
+# Build secrets: named here, valued from the builder's environment, never stored.
+secrets:
+  apk_deps_token:
+    environment: APK_DEPS_TOKEN
 
 volumes:
   broker-data:

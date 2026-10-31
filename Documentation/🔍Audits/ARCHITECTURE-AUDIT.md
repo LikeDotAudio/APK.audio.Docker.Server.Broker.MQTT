@@ -35,5 +35,6 @@ Score key: 3 meets the standard · 2 minor gaps · 1 significant gaps · 0 absen
 4. **Good: loopback and anonymous are a pair, in fact.** Ports `127.0.0.1:1883/9001`, with the authenticated shape `SRC/mosquitto.conf` + `SRC/acl.example` ready.
 5. **Aggregator by path.** `Docker/docker-compose.portal-broker.yml` `include:`s four stacks in two other pods by relative path. This is the documented system start (launch.py) and the house aggregator pattern, so it is noted, not penalised as a defect.
 6. **Repo tags.** This repo carries no release tags. Needs owner: tagging is publishing.
+7. **Capture build needs a token.** `sql-capture` builds with the BuildKit secret `apk_deps_token` (private LIB.MQTT). Needs owner: `APK_DEPS_TOKEN` is empty in `~/.apk.secrets.env`.
 
 Findings on the capture built from the monorepo root, the SDK patched back to paths, config sprawl, the unread inventory, the floating base tag and the missing check command were delivered — see [🌍Publishing/DELIVERY.md](../%F0%9F%8C%8DPublishing/DELIVERY.md).

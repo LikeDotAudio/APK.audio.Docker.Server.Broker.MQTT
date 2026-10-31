@@ -4,4 +4,4 @@ What this repo should change to meet the standard, most valuable first. Source: 
 ← [Roadmap](INDEX.md)
 
 All audit items delivered — see [🌍Publishing/DELIVERY.md](../%F0%9F%8C%8DPublishing/DELIVERY.md). One item needs the owner:
-release tags for this repo (tagging is publishing) — recorded in the audit.
+release tags for this repo (tagging is publishing) — recorded in the audit. Needs owner: set `APK_DEPS_TOKEN` in `~/.apk.secrets.env` before rebuilding `broker-sqlcapture:local` (PLUGIN.SQL fetches the private LIB.MQTT with it).

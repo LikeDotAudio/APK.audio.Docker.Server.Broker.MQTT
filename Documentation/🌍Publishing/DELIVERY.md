@@ -88,3 +88,11 @@
   with the plain `docker-compose.yml` (baked anonymous config) — DockTor's `ensure_broker` adds the overlay by
   itself while `SRC/operator/` holds both files.
 
+### Build secret for the capture (2026-10-30)
+
+- `sql-capture.build` declares `secrets: [apk_deps_token]`, and the file declares the top-level secret
+  `apk_deps_token` from the builder's `APK_DEPS_TOKEN` (PLUGIN.SQL's Dockerfile mounts it as a BuildKit secret to
+  fetch the private LIB.MQTT; it never reaches a layer or git). `docker compose config -q` and `./check.sh` pass.
+  **Needs owner:** `APK_DEPS_TOKEN` is empty in `~/.apk.secrets.env`, so a rebuild of `broker-sqlcapture:local`
+  waits on the owner setting it (the running Broker-SqlCapture is unaffected).
+
