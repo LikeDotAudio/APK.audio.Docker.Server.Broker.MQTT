@@ -9,7 +9,8 @@
 # anonymously (0 of 60,446 connects in the live broker's log carried a username,
 # measured 2026-10-30), and none of them may break. So this file keeps every
 # anonymous read and write that works today and takes away exactly one thing:
-# the machine command leaf.
+# the machine command leaf — and, since the 2026-10-30 audit, the Docker
+# request/reply pair DockTor answers (see "The Docker bus" below).
 #
 # HOW MOSQUITTO READS IT (2.0): lines before the first `user` are the anonymous
 # client's; each `user` block is that user's ONLY rules (the anonymous lines do
@@ -31,6 +32,12 @@ topic deny APK.audio/System/BareMetal/+/outgoing/command
 topic deny APK.audio/System/BareMetal/+/+/outgoing/command
 topic deny APK.audio/System/BareMetal/+/+/+/outgoing/command
 topic deny APK.audio/System/BareMetal/+/+/+/+/outgoing/command
+# THE DOCKER BUS (MANAGER.Docktor SRC/manager/docker_bus.py). A publish to
+# ContainerManager/docker/request makes DockTor — the one holder of the Docker
+# socket — start, stop, kill, delete or recreate any Plugin-*/APK-*/apk-*
+# container. Anonymous may neither ask (request) nor forge or overhear an answer
+# (reply/#). Only the two identities at the bottom of this file may.
+topic deny APK.audio/System/ContainerManager/docker/#
 
 # ── The operator: the shell's credential, used only after a confirmation ─────
 # Everything anonymous may do, plus the machine commands. Held by Portal-OsApi
@@ -38,6 +45,9 @@ topic deny APK.audio/System/BareMetal/+/+/+/+/outgoing/command
 user apkaudio-operator
 topic readwrite #
 topic read $SYS/#
+# The shell has no business driving the Docker socket over the bus; DockTor's
+# own HTTP API (loopback) is the operator's path to a container.
+topic deny APK.audio/System/ContainerManager/docker/#
 
 # ── A machine agent's ear: it may HEAR a command and nothing else ────────────
 # PLUGIN.MACHINE subscribes with this identity on a second connection;
@@ -47,3 +57,18 @@ topic read APK.audio/System/BareMetal/+/outgoing/command
 topic read APK.audio/System/BareMetal/+/+/outgoing/command
 topic read APK.audio/System/BareMetal/+/+/+/outgoing/command
 topic read APK.audio/System/BareMetal/+/+/+/+/outgoing/command
+
+# ── The Docker bus: one asker, one answerer (2026-10-30 audit, DockTor #2) ───
+# DockTor's docker_bus client connects as apkaudio-docktor (env
+# APK_DOCKTOR_MQTT_USERNAME/PASSWORD); its event client stays anonymous. The
+# discovery engine's launcher transport connects as apkaudio-docker-engine
+# (env APK_DOCKER_BUS_MQTT_USERNAME/PASSWORD). Nothing else can reach either
+# leaf, so "anyone on the bus can kill a plugin" is no longer true once a bench
+# runs this file.
+user apkaudio-docktor
+topic read APK.audio/System/ContainerManager/docker/request
+topic write APK.audio/System/ContainerManager/docker/reply/#
+
+user apkaudio-docker-engine
+topic write APK.audio/System/ContainerManager/docker/request
+topic read APK.audio/System/ContainerManager/docker/reply/#

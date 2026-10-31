@@ -2,16 +2,51 @@
 
 | | |
 |---|---|
-| **Built by** | `Broker-Mosquitto`: nothing — `eclipse-mosquitto:2.0` is pulled. `Broker-SqlCapture`: `docker compose … build` from the APK.audio root (`context: ../../../..`), image `broker-sqlcapture:local`, Rust 1.94 build stage, `cargo build --locked --bin sql-capture`. |
+| **Built by** | `Broker-Mosquitto`: `Docker/Dockerfile.broker` — `eclipse-mosquitto:2.0.22` (pinned) with `SRC/mosquitto_local.conf` baked in, image `broker-mosquitto:local`. `Broker-SqlCapture`: `docker compose … build` from the APK.audio root (`context: ../../../..`), image `broker-sqlcapture:local`, Rust 1.94 build stage, `cargo build --locked --bin sql-capture`. |
 | **Bakes from other repos** | `contracts/rust` and `contracts/tokens` (root), `DISCOVERY.Engine/SRC/RUNNER` + its workspace `Cargo.toml` (`apk-plugin-runner`), `PLUGIN.SQL/SRC` (which names the runner and contracts from APK.plugin.SDK by tag; the cargo line's two `--config patch…` point them back at the copied paths, so the build never fetches GitHub). An edit there needs a rebuild of this stack. |
-| **Tested by** | `docker compose config -q` on every file in `Docker/`; the broker's healthcheck; `mqtt_tester.py` against the live bus. The capture's Rust tests live in PLUGIN.SQL. Smoke: [SMOKE.md](../🧩Manual%20and%20Artifacts/SMOKE.md). |
+| **Tested by** | `./check.sh` — compose config for every file in `Docker/`, bash -n, config-variant drift, pinned tag, and `SRC/test_operator_acl.sh` (throwaway broker); the broker's healthcheck; `mqtt_tester.py` against the live bus. The capture's Rust tests live in PLUGIN.SQL. Smoke: [SMOKE.md](../🧩Manual%20and%20Artifacts/SMOKE.md). |
 | **Started by** | DockTor (`ensure_broker`: `up -d --no-deps --no-build mosquitto`, then the stack-mates), `WEB.Frontend-Assets/SRC/launcher/launch.py` (portal-broker file, plus the host overlay on host networking), or compose by hand. |
 | **Lands at** | `127.0.0.1:1883`, `127.0.0.1:9001` on the bench host; `/mqtt` through the gateway at `https://apk.local/mqtt`; rows in `bus_delta` in the SQL cluster. Volume `apk-audio-mqtt_broker-data`. |
 | **Source** | https://github.com/LikeDotAudio/APK.audio.Docker.Server.Broker.MQTT.git, a submodule of APK.audio at `PODS/POD.databus/`; pushed by the root's `.apk.scripts/deploy_all.py`. |
 
 ## Not automated
 
-- No CI and no registry; images are local.
+- No CI (the root CI verifies nothing by design; `./check.sh` is run by hand) and no registry; images are local.
 - Broker credentials for the authenticated config are minted per bench by `SRC/mint_broker_credentials.sh` into `SRC/broker/` (gitignored); the host overlay binds that folder at `/broker` and refuses to start without it.
 - The public bridge is opt-in by adding the overlay by hand.
 - A config edit reaches the running broker only by a restart, which DockTor will not do to a protected container on its own.
+
+## Delivered from the 2026-10-30 audit
+
+- **Docker bus authorization at the broker (for MANAGER.Docktor #2)** — `SRC/acl.local` (the operator ACL)
+  now denies anonymous clients and `apkaudio-operator` all access to
+  `APK.audio/System/ContainerManager/docker/#`, and adds two identities: `apkaudio-docker-engine` (may publish
+  `…/docker/request`, read `…/docker/reply/#`) and `apkaudio-docktor` (the reverse). `SRC/acl.example` (the
+  fully authenticated bench) denies the same leaf to agent/ui/operator and carries the same two users;
+  `SRC/mint_operator_credentials.sh` mints all four operator-ACL identities (`APK_MQTT_DOCKTOR_PASSWORD`,
+  `APK_MQTT_DOCKER_ENGINE_PASSWORD`) and, on a bench that already minted, ADDS missing identities without
+  touching the others; `SRC/mint_broker_credentials.sh` mints six. Verified: `SRC/test_operator_acl.sh` 16/16 on
+  a throwaway 2.0.22 broker (new checks 10–14: anonymous request dropped, engine→docktor delivered,
+  docktor→engine delivered, anonymous `#` hears neither, forged anonymous reply dropped, operator refused), and
+  the add-missing-identity path on a scratch directory. **Not applied to the live broker**: it takes effect when
+  the owner mints (`SRC/mint_operator_credentials.sh`) and restarts Broker-Mosquitto with the operator overlay —
+  and only after DockTor and the discovery engine carry their credentials (DockTor's side is delivered; the
+  engine's is a handoff to DISCOVERY.Engine), or the engine loses Docker.
+- **Self-described broker endpoints (for MANAGER.Docktor #4)** — `Broker-Mosquitto` carries
+  `audio.apk.purpose` and `audio.apk.endpoint.1/2` labels, so DockTor's endpoints.sh reads its two rows from the
+  container instead of its hand table (live once the broker is next recreated). `docker compose config -q` passes.
+- **One check command** — `./check.sh` runs compose config for every file (overlays layered as used), bash -n,
+  the config-variant drift check, the pinned-tag check and `SRC/test_operator_acl.sh`; `--static` skips the
+  throwaway broker. Measured 2026-10-30: 0 failed. (No new CI gating: the root CI verifies nothing by design.)
+- **Config duplication** — Kept by design: each live variant stays one whole file baked/bound into the protected
+  broker (law 8; PRINCIPLES.md "One file per live broker config"); the duplication is held by `check.sh` lane 3
+  instead (operator variant = local + exactly its two security lines; every variant persists and queues alike).
+  `SRC/mosquitto_container.conf` is marked retired (nothing binds or bakes it); its deletion waits on
+  WEB.Frontend-Assets dropping it from `launch.py` REQUIRED (handoff filed).
+- **Broker base image pinned** — `Docker/Dockerfile.broker` is `FROM eclipse-mosquitto:2.0.22` (what `2.0`
+  resolved to), and the mint/test/own scripts default to the same tag; `check.sh` lane 4 holds them together.
+  Verified: `docker build -f Docker/Dockerfile.broker SRC` → `mosquitto version 2.0.22`, two listeners baked.
+  Tagging releases of this repo is publishing — Needs owner.
+- **public-retained-inventory.json removed** — it had no reader in this tree; recoverable from git at
+  `f361740:SRC/public-retained-inventory.json`.
+

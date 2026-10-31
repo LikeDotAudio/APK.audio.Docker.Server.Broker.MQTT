@@ -21,7 +21,7 @@ own_by_broker() {
     if [ "$(id -u)" = 0 ]; then
         (cd "$dir" && chown 1883:1883 "${names[@]}" && chmod 0600 "${names[@]}") || true
     else
-        docker run --rm --user 0:0 --entrypoint /bin/sh -v "$dir:/own" "${IMAGE:-eclipse-mosquitto:2.0}" \
+        docker run --rm --user 0:0 --entrypoint /bin/sh -v "$dir:/own" "${IMAGE:-eclipse-mosquitto:2.0.22}" \
             -c 'cd /own && chown 1883:1883 "$@" && chmod 0600 "$@"' sh "${names[@]}" >/dev/null 2>&1 || true
     fi
     local wrong=()

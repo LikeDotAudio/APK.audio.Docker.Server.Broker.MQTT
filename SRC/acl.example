@@ -24,6 +24,8 @@
 #     mosquitto_passwd    broker/passwd apkaudio-ui
 #     mosquitto_passwd    broker/passwd apkaudio-operator
 #     mosquitto_passwd    broker/passwd apkaudio-machine
+#     mosquitto_passwd    broker/passwd apkaudio-docktor
+#     mosquitto_passwd    broker/passwd apkaudio-docker-engine
 #
 # Reload after any change: mosquitto is not watching this file.
 
@@ -40,6 +42,9 @@ topic deny APK.audio/System/BareMetal/+/outgoing/command
 topic deny APK.audio/System/BareMetal/+/+/outgoing/command
 topic deny APK.audio/System/BareMetal/+/+/+/outgoing/command
 topic deny APK.audio/System/BareMetal/+/+/+/+/outgoing/command
+# The Docker bus (2026-10-30 audit): only apkaudio-docktor answers and only
+# apkaudio-docker-engine asks; nobody else may touch either leaf.
+topic deny APK.audio/System/ContainerManager/docker/#
 
 # ── UI (browser sessions) ────────────────────────────────────────────────────
 # Read everything: the UI is a viewer of system state, and retained topics are
@@ -61,6 +66,9 @@ topic deny APK.audio/System/BareMetal/+/outgoing/command
 topic deny APK.audio/System/BareMetal/+/+/outgoing/command
 topic deny APK.audio/System/BareMetal/+/+/+/outgoing/command
 topic deny APK.audio/System/BareMetal/+/+/+/+/outgoing/command
+# The Docker bus (2026-10-30 audit): only apkaudio-docktor answers and only
+# apkaudio-docker-engine asks; nobody else may touch either leaf.
+topic deny APK.audio/System/ContainerManager/docker/#
 
 # ── Operator (deliberate hardware control) ───────────────────────────────────
 # Separate credential for the one action that executes on physical instruments.
@@ -75,6 +83,9 @@ topic write APK.audio/System/BareMetal/+/outgoing/command
 topic write APK.audio/System/BareMetal/+/+/outgoing/command
 topic write APK.audio/System/BareMetal/+/+/+/outgoing/command
 topic write APK.audio/System/BareMetal/+/+/+/+/outgoing/command
+# The Docker bus (2026-10-30 audit): only apkaudio-docktor answers and only
+# apkaudio-docker-engine asks; nobody else may touch either leaf.
+topic deny APK.audio/System/ContainerManager/docker/#
 
 # ── A machine agent's ear (PLAN-3394.01) ────────────────────────────────────────
 # PLUGIN.MACHINE hears commands as this user; it publishes as an agent.
@@ -83,6 +94,15 @@ topic read APK.audio/System/BareMetal/+/outgoing/command
 topic read APK.audio/System/BareMetal/+/+/outgoing/command
 topic read APK.audio/System/BareMetal/+/+/+/outgoing/command
 topic read APK.audio/System/BareMetal/+/+/+/+/outgoing/command
+
+# ── The Docker bus: one asker, one answerer ─────────────────────────────────
+user apkaudio-docktor
+topic read APK.audio/System/ContainerManager/docker/request
+topic write APK.audio/System/ContainerManager/docker/reply/#
+
+user apkaudio-docker-engine
+topic write APK.audio/System/ContainerManager/docker/request
+topic read APK.audio/System/ContainerManager/docker/reply/#
 
 # ── Anonymous ────────────────────────────────────────────────────────────────
 # Intentionally absent. With `allow_anonymous false` set, unauthenticated

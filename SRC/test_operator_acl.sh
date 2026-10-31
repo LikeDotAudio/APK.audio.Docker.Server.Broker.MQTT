@@ -16,18 +16,26 @@
 #   7  a wrong password is refused at connect
 #   8  the healthcheck's anonymous $SYS read works
 #   9  acl.local denies exactly contracts' acl_deny list
+#  10  an anonymous docker/request is not delivered to DockTor (2026-10-30 audit)
+#  11  apkaudio-docker-engine's docker/request reaches apkaudio-docktor
+#  12  apkaudio-docktor's reply reaches the engine; an anonymous # reader hears neither
+#  13  an anonymous forged reply never reaches the engine
+#  14  the operator cannot publish a docker/request either
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PORT="${1:-18830}"
 [ "$PORT" = 1883 ] && { echo "❌ not the live port"; exit 2; }
-IMAGE="${APK_BROKER_IMAGE:-eclipse-mosquitto:2.0}"
+IMAGE="${APK_BROKER_IMAGE:-eclipse-mosquitto:2.0.22}"
 NAME="apk-acl-test-$$"
 TMP="$(mktemp -d)"
 trap 'docker rm -f "$NAME" >/dev/null 2>&1; rm -rf "$TMP"' EXIT
 
 OP_PASS="op-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 MA_PASS="ma-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
+DT_PASS="dt-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
+EN_PASS="en-$(head -c 9 /dev/urandom | base64 | tr -d '/+=')"
 APK_MQTT_OPERATOR_PASSWORD="$OP_PASS" APK_MQTT_MACHINE_PASSWORD="$MA_PASS" \
+APK_MQTT_DOCKTOR_PASSWORD="$DT_PASS" APK_MQTT_DOCKER_ENGINE_PASSWORD="$EN_PASS" \
     "$HERE/mint_operator_credentials.sh" "$TMP/operator" >/dev/null || exit 1
 # The test config listens only on the test port; the rest is the real file.
 sed -e "s/^listener 1883 .*/listener $PORT 0.0.0.0/" -e '/^listener 9001/,/^protocol websockets/d' \
@@ -69,8 +77,23 @@ out="$(pub -t 'APK.audio/x' -m x -u apkaudio-operator -P wrong)"
 echo "$out" | grep -qi "not authori\|refused\|bad user" && ok "7 wrong password refused ($out)" || bad "7 wrong password: $out"
 sub -t '$SYS/broker/version' -C 1 -W 3 | grep -q mosquitto && ok "8 anonymous \$SYS read (healthcheck)" || bad "8 \$SYS"
 want="$(python3 -c "import sys; sys.path.insert(0, '$HERE/../../../../contracts/python'); from apkaudio_contracts.machine_command import acl_deny_patterns as p; print('\n'.join(p()))" 2>/dev/null)"
-have="$(awk '/^user /{exit} /^topic deny /{print $3}' "$HERE/acl.local")"
+have="$(awk '/^user /{exit} /^topic deny .*outgoing\/command$/{print $3}' "$HERE/acl.local")"
 [ -n "$want" ] && [ "$want" = "$have" ] && ok "9 acl.local denies exactly contracts' acl_deny_patterns()" || bad "9 acl.local deny list != contracts"
+REQ='APK.audio/System/ContainerManager/docker/request'
+REP='APK.audio/System/ContainerManager/docker/reply/apk-discovery-engine-docker-acltest'
+DT=(-u apkaudio-docktor -P "$DT_PASS"); EN=(-u apkaudio-docker-engine -P "$EN_PASS")
+hears 2 -t "$REQ" "${DT[@]}" -- -t "$REQ" -m "PING-$$" \
+    && bad "10 an ANONYMOUS docker/request reached DockTor" || ok "10 anonymous docker/request dropped"
+hears 3 -t "$REQ" "${DT[@]}" -- -t "$REQ" -m "PING-$$" "${EN[@]}" \
+    && ok "11 engine's docker/request reaches apkaudio-docktor" || bad "11 engine docker/request"
+hears 3 -t "$REP" "${EN[@]}" -- -t "$REP" -m "PING-$$" "${DT[@]}" \
+    && ok "12a DockTor's reply reaches the engine" || bad "12a docktor reply"
+hears 2 -t '#' -- -t "$REQ" -m "PING-$$" "${EN[@]}" \
+    && bad "12b an anonymous # reader heard a docker/request" || ok "12b anonymous # does not hear docker requests"
+hears 2 -t "$REP" "${EN[@]}" -- -t "$REP" -m "PING-$$" \
+    && bad "13 an anonymous FORGED reply reached the engine" || ok "13 anonymous forged reply dropped"
+hears 2 -t "$REQ" "${DT[@]}" -- -t "$REQ" -m "PING-$$" -u apkaudio-operator -P "$OP_PASS" \
+    && bad "14 the operator's docker/request reached DockTor" || ok "14 operator cannot drive the docker bus"
 docker logs "$NAME" 2>&1 | grep -iE "warn|error" | sed 's/^/   broker: /'
 echo "— $pass passed, $fail failed (throwaway broker $NAME on :$PORT, $(docker exec "$NAME" mosquitto -h 2>/dev/null | head -1))"
 [ "$fail" -eq 0 ]

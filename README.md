@@ -31,14 +31,14 @@ and stack verbs walk this stack in two halves so a failed capture build cannot h
 |---|---|
 | `Docker/docker-compose.portal-broker.yml` | "The documented way to start the system": `include:`s WEB.Traffic-Router, WEB.Frontend-Assets, WEB.OsApi, CLOCK.Heartbeat and this stack's `docker-compose.yml` into one `apk-audio` project. Started by `PODS/POD.THIN/WEB.Frontend-Assets/SRC/launcher/launch.py` |
 | `Docker/docker-compose.portal-broker.host.yml` | Host-networking overlay (multicast/mDNS do not cross a bridge) |
-| `Docker/docker-compose.operator.yml` | Opt-in overlay (PLAN-3394.01): the live broker with the operator role — `SRC/mosquitto_local_operator.conf` + minted `SRC/operator/passwd` and `SRC/operator/acl` (the mint's copy of `SRC/acl.local`, both owner 1883 mode 0600, as mosquitto wants — `SRC/own_by_broker.sh`); anonymous keeps every topic but the machine command leaf (`…/BareMetal/…/outgoing/command`), which only `apkaudio-operator` may write. Mint with `SRC/mint_operator_credentials.sh`; prove with `SRC/test_operator_acl.sh` (throwaway broker) |
+| `Docker/docker-compose.operator.yml` | Opt-in overlay (PLAN-3394.01): the live broker with the operator role — `SRC/mosquitto_local_operator.conf` + minted `SRC/operator/passwd` and `SRC/operator/acl` (the mint's copy of `SRC/acl.local`, both owner 1883 mode 0600, as mosquitto wants — `SRC/own_by_broker.sh`); anonymous keeps every topic but the machine command leaf (`…/BareMetal/…/outgoing/command`), which only `apkaudio-operator` may write, and the Docker bus (`ContainerManager/docker/request` + `…/reply/#`), which only `apkaudio-docker-engine` may ask and `apkaudio-docktor` may answer. Mint with `SRC/mint_operator_credentials.sh`; prove with `SRC/test_operator_acl.sh` (throwaway broker) |
 | `Docker/public-bridge.broker-mosquitto.yml` | Opt-in overlay: swaps the config for `SRC/mosquitto_public_bridge_entry.conf` + `conf.d/` with the bridge to `test.mosquitto.org` |
-| `Docker/Dockerfile.broker` | The broker image: mosquitto with `mosquitto_local.conf` baked in (context `SRC/`), built by the compose file and by DockTor's `ensure_broker` when missing |
+| `check.sh` | Every check here, one command: compose config, bash -n, config-variant drift, the pinned base tag, and `SRC/test_operator_acl.sh` (`--static` skips the throwaway broker) |
+| `Docker/Dockerfile.broker` | The broker image: `eclipse-mosquitto:2.0.22` (pinned) with `mosquitto_local.conf` baked in (context `SRC/`), built by the compose file and by DockTor's `ensure_broker` when missing |
 | `SRC/mosquitto_local.conf` | The live config: listeners `1883`/`9001` on `0.0.0.0`, `allow_anonymous true`, persistence, unbounded queues |
 | `SRC/mosquitto.conf` + `SRC/acl.example` | The worked authenticated version: `allow_anonymous false`, `password_file`, `acl_file`, per-role ACL (`apkaudio-agent`, `-ui`, `-operator`, `-machine`) |
-| `SRC/mosquitto_container.conf` | Variant read by `launch.py` |
+| `SRC/mosquitto_container.conf` | **Retired, loaded by nothing** — kept only while `launch.py` lists it in `REQUIRED` (handoff filed); `mosquitto_local.conf` is the one anonymous variant |
 | `SRC/mosquitto_public_bridge.conf` | What crosses to the public broker (`out` only: `System/Agents/#`, `System/Missions/#`, `System/ContainerManager/#`, no retain) and why |
-| `SRC/public-retained-inventory.json` | A snapshot of retained `APK.audio/…` topics seen on `test.mosquitto.org` (data, no reader in this repo) |
 | `Documentation/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py` | Subscribe and print; self-contained (`--broker`/`--port`, else `APK_MQTT_HOST`/`APK_MQTT_PORT`, else `127.0.0.1:1883`; `APK_MQTT_USERNAME`/`PASSWORD` when set) |
 
 ## Run
@@ -49,7 +49,7 @@ mosquitto_sub -h 127.0.0.1 -t 'APK.audio/#' -v
 ```
 
 Needs the external volume `apk-audio-logs` first, and `sql-proxy` (from `DATABASE.server.SQL`, same project)
-for the capture. Editing `SRC/mosquitto_local.conf` needs only a container restart (it is a bind mount).
+for the capture. Editing `SRC/mosquitto_local.conf` needs a rebuild of `broker-mosquitto:local` (it is baked).
 
 ```sh
 python3 'PODS/POD.databus/DATABUS.Broker.MQTT/Documentation/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py' --topic 'APK.audio/#'
@@ -57,8 +57,10 @@ python3 'PODS/POD.databus/DATABUS.Broker.MQTT/Documentation/🤝Standards and Pr
 
 ### Testing
 
-No test suite in this repo. Checked 2026-10-30: `docker compose config -q` passes for every file in `Docker/`
-(`docker-compose.yml`, `+ public-bridge.broker-mosquitto.yml`, `docker-compose.portal-broker.yml`, `+ .host.yml`).
+`./check.sh` (measured 2026-10-30: 0 failed) — `docker compose config -q` for every file in `Docker/`,
+`bash -n` on every script, the operator variant held to `mosquitto_local.conf` + its two security lines, the
+pinned base tag shared by every script, and `SRC/test_operator_acl.sh` (16 checks on a throwaway broker on
+:18830, never the live one: anonymous traffic, machine commands, and the Docker bus identities).
 `mqtt_tester.py --timeout 2` printed 3059 messages from the live broker. The capture's Rust code is tested in
 `PLUGIN.SQL`.
 

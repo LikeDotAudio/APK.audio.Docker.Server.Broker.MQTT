@@ -12,7 +12,12 @@
 # restart and daemon reboot with no host path to go missing (Dockers law 8).
 # THE COST: editing the .conf then needs a rebuild, not a restart.
 # Build context is SRC/ (the config lives there, this file in Docker/).
-FROM eclipse-mosquitto:2.0
+# PINNED TO A PATCH RELEASE (2026-10-30 audit, Broker #5): `2.0` floated across
+# 2.0.x and a rebuild could change the broker under the bench with no commit
+# here. 2.0.22 is what the floating tag resolved to when this was pinned
+# (measured: `mosquitto -h` in the ACL test). The mint/test scripts use the
+# same tag, and check.sh fails when they differ. Bump all of them together.
+FROM eclipse-mosquitto:2.0.22
 
 # JSON-array form, and the destination is the FILE not the directory: naming the
 # file is what makes the rename from mosquitto_local.conf explicit — the image

@@ -52,6 +52,13 @@ services:
     restart: always
     labels:
       apk.audio.protected: "true"
+      # SELF-DESCRIBED ENDPOINTS (2026-10-30 audit, DockTor #4): DockTor's
+      # K8/endpoints.sh reads these instead of keeping the broker's two rows by
+      # hand, and drops its own rows for any container that carries them. The
+      # ports are the loopback mappings below, so the URIs are literal.
+      audio.apk.purpose: "The one house MQTT broker: every agent, plugin, the discovery engine, DockTor and the browser shell talk over it"
+      audio.apk.endpoint.1: "copy mqtt://localhost:1883 MQTT broker (DATABUS.Broker.MQTT)"
+      audio.apk.endpoint.2: "copy ws://localhost:9001 MQTT over WebSockets (DATABUS.Broker.MQTT)"
     # LOOPBACK, deliberately — see the SECURITY note. Both halves.
     # THE ONE BROKER. Storage-Broker and Portal-Broker are decommissioned; their
     # names survive as network aliases below so an old `Storage-Broker:1883`
