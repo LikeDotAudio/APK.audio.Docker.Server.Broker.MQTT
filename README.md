@@ -33,7 +33,7 @@ and stack verbs walk this stack in two halves so a failed capture build cannot h
 | `Docker/docker-compose.portal-broker.host.yml` | Host-networking overlay (multicast/mDNS do not cross a bridge) |
 | `Docker/docker-compose.operator.yml` | Opt-in overlay (PLAN-3394.01): the live broker with the operator role — `SRC/mosquitto_local_operator.conf` + minted `SRC/operator/passwd` and `SRC/operator/acl` (the mint's copy of `SRC/acl.local`, both owner 1883 mode 0600, as mosquitto wants — `SRC/own_by_broker.sh`); anonymous keeps every topic but the machine command leaf (`…/BareMetal/…/outgoing/command`), which only `apkaudio-operator` may write, and the Docker bus (`ContainerManager/docker/request` + `…/reply/#`), which only `apkaudio-docker-engine` and `apkaudio-baremetal-launcher` (NODE.BareMetal's instrument launcher) may ask and `apkaudio-docktor` may answer. Mint with `SRC/mint_operator_credentials.sh`; prove with `SRC/test_operator_acl.sh` (throwaway broker) |
 | `Docker/public-bridge.broker-mosquitto.yml` | Opt-in overlay: swaps the config for `SRC/mosquitto_public_bridge_entry.conf` + `conf.d/` with the bridge to `test.mosquitto.org` |
-| `check.sh` | Every check here, one command: compose config, bash -n, config-variant drift, the pinned base tag, and `SRC/test_operator_acl.sh` (`--static` skips the throwaway broker) |
+| `SRC/check.sh` | Every check here, one command: compose config, bash -n, config-variant drift, the pinned base tag, and `SRC/test_operator_acl.sh` (`--static` skips the throwaway broker) |
 | `Docker/Dockerfile.broker` | The broker image: `eclipse-mosquitto:2.0.22` (pinned) with `mosquitto_local.conf` baked in (context `SRC/`), built by the compose file and by DockTor's `ensure_broker` when missing |
 | `SRC/mosquitto_local.conf` | The live config: listeners `1883`/`9001` on `0.0.0.0`, `allow_anonymous true`, persistence, unbounded queues |
 | `SRC/mosquitto.conf` + `SRC/acl.example` | The worked authenticated version: `allow_anonymous false`, `password_file`, `acl_file`, per-role ACL (`apkaudio-agent`, `-ui`, `-operator`, `-machine`) |
@@ -56,7 +56,7 @@ python3 'PODS/POD.databus/DATABUS.Broker.MQTT/Documentation/🤝Standards and Pr
 
 ### Testing
 
-`./check.sh` (measured 2026-10-30: 0 failed) — `docker compose config -q` for every file in `Docker/`,
+`SRC/check.sh` (measured 2026-10-30: 0 failed) — `docker compose config -q` for every file in `Docker/`,
 `bash -n` on every script, the operator variant held to `mosquitto_local.conf` + its two security lines, the
 pinned base tag shared by every script, and `SRC/test_operator_acl.sh` (16 checks on a throwaway broker on
 :18830, never the live one: anonymous traffic, machine commands, and the Docker bus identities).

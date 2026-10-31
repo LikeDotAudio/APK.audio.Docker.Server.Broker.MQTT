@@ -23,8 +23,8 @@ The house MQTT broker (`Broker-Mosquitto`, eclipse-mosquitto 2.0 with a baked co
 |---|---|---|
 | Coupling & Cohesion | 3 | the broker half is clean and the capture is PLUGIN.SQL's own image; the portal file includes four other repos' stacks by path (documented aggregator) |
 | Boundary Integrity | 3 | the broker owns no topics; the ACL is derived from the contracts' deny list and confines the Docker bus to its identities; secrets stay out of the retained config |
-| Duplication Control | 3 | live variants are whole files by design, held together by `check.sh`; the retired variant is deleted |
-| Testing & Contracts | 3 | `./check.sh`: compose, bash, drift, pin, and the 19-check ACL boundary test on a throwaway broker |
+| Duplication Control | 3 | live variants are whole files by design, held together by `SRC/check.sh`; the retired variant is deleted |
+| Testing & Contracts | 3 | `SRC/check.sh`: compose, bash, drift, pin, and the 19-check ACL boundary test on a throwaway broker |
 | Change management | 2 | base image pinned; the capture builds the SDK version its lockfile names; decommissioned names kept as aliases; no repo tags (needs owner) |
 Score key: 3 meets the standard · 2 minor gaps · 1 significant gaps · 0 absent / violated.
 

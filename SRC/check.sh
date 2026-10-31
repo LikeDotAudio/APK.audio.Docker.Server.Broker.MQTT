@@ -2,8 +2,8 @@
 # Part of the APK.audio project — http://APK.audio — made by Anthony Kuzub
 # MIT Licence. Full text in LICENSE at the root.
 # ✅ This repo's checks, as one command (2026-10-30 audit, Broker #3).
-#     ./check.sh            static checks + the ACL test on a throwaway broker
-#     ./check.sh --static   static checks only (no docker run)
+#     SRC/check.sh          static checks + the ACL test on a throwaway broker
+#     SRC/check.sh --static   static checks only (no docker run)
 # Run by hand before a push — the root CI deliberately verifies nothing.
 # NEVER TOUCHES Broker-Mosquitto: the ACL test starts its own broker on :18830
 # and removes it on exit; everything else reads files.
@@ -17,7 +17,8 @@
 #      run mosquitto tools use the same tag
 #   5  SRC/test_operator_acl.sh (unless --static)
 set -uo pipefail
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The stack root: this file lives in SRC/ (naming.sh: no loose files at a stack root).
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$HERE" || exit 2
 fail=0
 ok()  { echo "✅ $*"; }
@@ -30,7 +31,7 @@ for f in Docker/*.yml; do
 done
 
 # 2 bash
-for f in SRC/*.sh check.sh; do
+for f in SRC/*.sh; do
     bash -n "$f" && ok "bash -n $f" || bad "bash -n $f"
 done
 
