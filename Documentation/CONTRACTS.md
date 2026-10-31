@@ -30,7 +30,7 @@ Its topics come from `PODS/POD.THICK/PLUGINS/PLUGIN.SQL/SRC/config.ini` and `src
 | publishes | `APK.audio/System/Protocols/sql/pub` (`topic_publish`) | yes | the same counters as one JSON object |
 
 The rows it writes follow the delta-capture schema owned by `NODE.BareMetal`
-(`SRC/Core/DATABASE:schema:SQL/schema/delta-capture.mariadb.sql`), through `sql-proxy:3306`.
+(`SRC/Core/DATABASE.schema.SQL/schema/delta-capture.mariadb.sql`), through `sql-proxy:3306`.
 
 ## Public bridge (opt-in)
 
