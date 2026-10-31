@@ -76,3 +76,15 @@
 - **Retired config deleted (Broker #4 remainder)** — `SRC/mosquitto_container.conf` is gone now that
   WEB.Frontend-Assets' `launch.py` no longer requires it (1fa0fe5e); recoverable at `155ae19`.
 
+### Go-live of the operator ACL (2026-10-30, owner-approved, run by the coordinator)
+
+- **Live on Broker-Mosquitto** — minted `SRC/operator/{passwd,acl}` (1883, 0600; passwords in the owner's
+  `~/.apk.secrets.env`, never in git) and recreated the broker with `docker-compose.operator.yml`
+  (`password_file`/`acl_file` active, healthy). Verified: an anonymous subscriber on
+  `ContainerManager/docker/#` receives nothing; an `apkaudio-docker-engine` request round trip to DockTor
+  answers 200; DockTor, the engine, Node-BareMetal, Portal-OsApi and Plugin-MACHINE reconnected with their
+  identities. Its endpoint labels are live, so DockTor's hand rows for it were removed. The "not applied to the
+  live broker" notes above are now history. Rollback, if ever needed: `up -d --no-deps --no-build mosquitto`
+  with the plain `docker-compose.yml` (baked anonymous config) — DockTor's `ensure_broker` adds the overlay by
+  itself while `SRC/operator/` holds both files.
+
