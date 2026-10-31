@@ -137,6 +137,9 @@ services:
       --port ${BROKER_PORT:-1883}
       --bus  ${BUS_LABEL:-local}
     environment:
+      # THE POD incoming/api reports (PLAN-3430.01): the image builds its SRC/ outside
+      # a POD. path, so say where this service runs.
+      APK_POD: POD.databus
       # THE SIX APK_SQL_* NAMES, from the environment and never from config.ini
       # — apk-plugin-runner (linked into sql-capture) publishes that file
       # RETAINED to the bus at `<topic>/config`, so a password written there is
