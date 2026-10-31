@@ -30,8 +30,9 @@
   docktor→engine delivered, anonymous `#` hears neither, forged anonymous reply dropped, operator refused), and
   the add-missing-identity path on a scratch directory. **Not applied to the live broker**: it takes effect when
   the owner mints (`SRC/mint_operator_credentials.sh`) and restarts Broker-Mosquitto with the operator overlay —
-  and only after DockTor and the discovery engine carry their credentials (DockTor's side is delivered; the
-  engine's is a handoff to DISCOVERY.Engine), or the engine loses Docker.
+  and only after DockTor and the discovery engine are rebuilt carrying their credentials (both sides are now in
+  the code: DockTor `APK_DOCKTOR_MQTT_*`, the engine `APK_DOCKER_BUS_MQTT_*` in `launcher/docker/bus.rs`), or the
+  engine loses Docker.
 - **Self-described broker endpoints (for MANAGER.Docktor #4)** — `Broker-Mosquitto` carries
   `audio.apk.purpose` and `audio.apk.endpoint.1/2` labels, so DockTor's endpoints.sh reads its two rows from the
   container instead of its hand table (live once the broker is next recreated). `docker compose config -q` passes.
