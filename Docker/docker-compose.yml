@@ -105,7 +105,7 @@ services:
     build:
       # THE RECIPE IS PLUGIN.SQL's (2026-10-30 audit, Broker #1/#2): its own
       # Docker/Dockerfile, its own SRC/ as the whole context, built --locked
-      # against the sdk-v0.5 tags its Cargo.lock records. This stack HOSTS the
+      # against the sdk-v0.7 tags its Cargo.lock records. This stack HOSTS the
       # capture; it no longer builds another repo's crate from the monorepo root.
       context: "../../../POD.THICK/PLUGINS/PLUGIN.SQL/SRC"
       dockerfile: "../Docker/Dockerfile"     # relative to the context

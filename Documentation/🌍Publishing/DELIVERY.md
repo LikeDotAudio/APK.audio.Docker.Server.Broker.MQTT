@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Built by** | `Broker-Mosquitto`: `Docker/Dockerfile.broker` — `eclipse-mosquitto:2.0.22` (pinned) with `SRC/mosquitto_local.conf` baked in, image `broker-mosquitto:local`. `Broker-SqlCapture`: `docker compose … build` from the APK.audio root (`context: ../../../..`), image `broker-sqlcapture:local`, Rust 1.94 build stage, `cargo build --locked --bin sql-capture`. |
-| **Bakes from other repos** | Nothing. `Broker-SqlCapture` is built by PLUGIN.SQL's own `Docker/Dockerfile` (context `PLUGIN.SQL/SRC`, `--locked` against `sdk-v0.5`); a PLUGIN.SQL edit needs a rebuild of that image. |
+| **Built by** | `Broker-Mosquitto`: `Docker/Dockerfile.broker` — `eclipse-mosquitto:2.0.22` (pinned) with `SRC/mosquitto_local.conf` baked in, image `broker-mosquitto:local`. `Broker-SqlCapture`: `docker compose … build` with PLUGIN.SQL's `Docker/Dockerfile` and `PLUGIN.SQL/SRC` as the context (`context: ../../../POD.THICK/PLUGINS/PLUGIN.SQL/SRC`), image `broker-sqlcapture:local`, Rust 1.94 build stage, `cargo build --release --locked --bin sql-capture`. |
+| **Bakes from other repos** | Nothing. `Broker-SqlCapture` is built by PLUGIN.SQL's own `Docker/Dockerfile` (context `PLUGIN.SQL/SRC`, `--locked` against `sdk-v0.7`); a PLUGIN.SQL edit needs a rebuild of that image. |
 | **Tested by** | `./check.sh` — compose config for every file in `Docker/`, bash -n, config-variant drift, pinned tag, and `SRC/test_operator_acl.sh` (throwaway broker); the broker's healthcheck; `mqtt_tester.py` against the live bus. The capture's Rust tests live in PLUGIN.SQL. Smoke: [SMOKE.md](../🧩Manual%20and%20Artifacts/SMOKE.md). |
 | **Started by** | DockTor (`ensure_broker`: `up -d --no-deps --no-build mosquitto`, then the stack-mates), `WEB.Frontend-Assets/SRC/launcher/launch.py` (portal-broker file, plus the host overlay on host networking), or compose by hand. |
 | **Lands at** | `127.0.0.1:1883`, `127.0.0.1:9001` on the bench host; `/mqtt` through the gateway at `https://apk.local/mqtt`; rows in `bus_delta` in the SQL cluster. Volume `apk-audio-mqtt_broker-data`. |
@@ -71,8 +71,8 @@
   `Docker/Dockerfile`, which copied contracts, the runner and PLUGIN.SQL from the monorepo root, is deleted.
   Verified: `docker compose config` resolves the new context; `docker build -f PLUGIN.SQL/Docker/Dockerfile
   PLUGIN.SQL/SRC` succeeds (binary and `/app/config.ini` present). Hosted container, unchanged name/command/env.
-- **SDK pin honoured (Broker #2)** — that recipe builds `--locked` against the `sdk-v0.5` tags its git-sourced
-  Cargo.lock records; nothing here patches them back to paths any more.
+- **SDK pin honoured (Broker #2)** — that recipe builds `--locked` against the SDK tags its git-sourced
+  Cargo.lock records (`sdk-v0.5` then, `sdk-v0.7` since PLUGIN.SQL's re-pin); nothing here patches them back to paths any more.
 - **Retired config deleted (Broker #4 remainder)** — `SRC/mosquitto_container.conf` is gone now that
   WEB.Frontend-Assets' `launch.py` no longer requires it (1fa0fe5e); recoverable at `155ae19`.
 
