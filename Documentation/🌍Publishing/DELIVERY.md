@@ -111,3 +111,5 @@
   `SRC/mint_broker_credentials.sh`. Verified: `SRC/test_operator_acl.sh` 23/23 (new 16a–d: own subtree delivered,
   another board's id / outside the subtree / the docker bus refused). Live after the owner re-mints and restarts.
 
+## Releases
+- **Released `2.0.0`, tag `v2.0.0`** (2026-11-01, ROAD-3452, the owner's V2) — no SDK pin; every manifest says 2.0.0; GitHub release `v2.0.0`.
