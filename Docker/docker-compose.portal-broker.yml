@@ -49,6 +49,7 @@ include:
   - path: "../../../POD.THIN/WEB.Frontend-Assets/Docker/docker-compose.yml"
   - path: "../../../POD.THIN/WEB.OsApi/Docker/docker-compose.yml"
   - path: "../../../POD.THICK/CLOCK.Heartbeat/Docker/docker-compose.yml"
+  - path: "../../../POD.THICK/CAPTURE.Recorder/Docker/docker-compose.yml"   # the data recorder (ROAD-3532); OsApi reads its file
   - path: "../../../POD.database/DATABASE.server.BIM/Docker/docker-compose.yml"   # /api/bim/* — the device-type library
   - path: "./docker-compose.yml"
 
