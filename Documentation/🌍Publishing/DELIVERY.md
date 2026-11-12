@@ -16,6 +16,13 @@
 - The public bridge is opt-in by adding the overlay by hand.
 - A config edit reaches the running broker only by a restart, which DockTor will not do to a protected container on its own.
 
+## Delivered 2026-11-04 – 2026-11-05
+
+From this repository's own commits (the commit message is the record):
+
+- feat(portal): include DATABASE.server.BIM so the gateway reaches bim:8150 (`668670b`)
+- portal broker includes CAPTURE.Recorder — the data recorder agent (ROAD-3532) (`913d4f6`)
+
 ## Delivered 2026-10-31: portable file names (no `:` `|` or case twins)
 
 - The monorepo now checks out on Windows and macOS: no tracked name holds `<>:"|?*`, a trailing dot or space, a device name or a case-only twin. Colon folders became dot folders (the POD.x convention).
