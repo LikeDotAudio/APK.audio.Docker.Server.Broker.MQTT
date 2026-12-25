@@ -1,5 +1,7 @@
 # 📡 DATABUS.Broker.MQTT — the house broker, and the capture that records it
 
+**Documentation:** [Manual](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/MANUAL.md) · [Contracts](Documentation/%F0%9F%A4%9DStandards%20and%20Protocols/CONTRACTS.md) · [Character](Documentation/%F0%9F%8F%9BPhilosophy/CHARACTER.md) · [Ideas](Documentation/%F0%9F%92%A1Notes%20and%20Ideas/DEVELOPMENT-IDEAS.md)
+
 The one MQTT broker every agent, plugin, the discovery engine, DockTor and the browser shell talk over
 (`Broker-Mosquitto`), and beside it `Broker-SqlCapture`, which subscribes to `APK.audio/#` and writes every
 topic **change** into the SQL delta capture. Every broker config in the ecosystem lives in `SRC/`.
@@ -32,12 +34,12 @@ and stack verbs walk this stack in two halves so a failed capture build cannot h
 | `Docker/docker-compose.portal-broker.yml` | "The documented way to start the system": `include:`s WEB.Traffic-Router, WEB.Frontend-Assets, WEB.OsApi, CLOCK.Heartbeat and this stack's `docker-compose.yml` into one `apk-audio` project. Started by `PODS/POD.THIN/WEB.Frontend-Assets/SRC/launcher/launch.py` |
 | `Docker/docker-compose.portal-broker.host.yml` | Host-networking overlay (multicast/mDNS do not cross a bridge) |
 | `Docker/docker-compose.operator.yml` | Opt-in overlay (PLAN-3394.01): the live broker with the operator role — `SRC/mosquitto_local_operator.conf` + minted `SRC/operator/passwd` and `SRC/operator/acl` (the mint's copy of `SRC/acl.local`, both owner 1883 mode 0600, as mosquitto wants — `SRC/own_by_broker.sh`); anonymous keeps every topic but the machine command leaf (`…/BareMetal/…/outgoing/command`), which only `apkaudio-operator` may write, and the Docker bus (`ContainerManager/docker/request` + `…/reply/#`), which only `apkaudio-docker-engine` and `apkaudio-baremetal-launcher` (NODE.BareMetal's instrument launcher) may ask and `apkaudio-docktor` may answer. Mint with `SRC/mint_operator_credentials.sh`; prove with `SRC/test_operator_acl.sh` (throwaway broker) |
-| `Docker/public-bridge.broker-mosquitto.yml` | Opt-in overlay: swaps the config for `SRC/mosquitto_public_bridge_entry.conf` + `conf.d/` with the bridge to `test.mosquitto.org` |
+| `Docker/public-bridge.broker-mosquitto.yml` | Opt-in overlay: swaps the config for `SRC/mosquitto_public_bridge_entry.conf` + `conf.d/` with the bridge to `broker.emqx.io` (TLS) |
 | `SRC/check.sh` | Every check here, one command: compose config, bash -n, config-variant drift, the pinned base tag, and `SRC/test_operator_acl.sh` (`--static` skips the throwaway broker) |
 | `Docker/Dockerfile.broker` | The broker image: `eclipse-mosquitto:2.0.22` (pinned) with `mosquitto_local.conf` baked in (context `SRC/`), built by the compose file and by DockTor's `ensure_broker` when missing |
 | `SRC/mosquitto_local.conf` | The live config: listeners `1883`/`9001` on `0.0.0.0`, `allow_anonymous true`, persistence, unbounded queues |
 | `SRC/mosquitto.conf` + `SRC/acl.example` | The worked authenticated version: `allow_anonymous false`, `password_file`, `acl_file`, per-role ACL (`apkaudio-agent`, `-ui`, `-operator`, `-machine`) |
-| `SRC/mosquitto_public_bridge.conf` | What crosses to the public broker (`out` only: `System/Agents/#`, `System/Missions/#`, `System/ContainerManager/#`, no retain) and why |
+| `SRC/mosquitto_public_bridge.conf` | What crosses to the public broker (`out` only: `System/Agents/#`, `System/Missions/#`, `System/ContainerManager/#`, and retained `System/Gui/Panels/#` and `Discovery/_engine/setup/#`) and why |
 | `Documentation/🤝Standards and Protocols/Protocols/mqtt/mqtt_tester.py` | Subscribe and print; self-contained (`--broker`/`--port`, else `APK_MQTT_HOST`/`APK_MQTT_PORT`, else `127.0.0.1:1883`; `APK_MQTT_USERNAME`/`PASSWORD` when set) |
 
 ## Run
@@ -74,8 +76,8 @@ What this stack actually does, and where:
 - **Anonymous and loopback are a pair.** The live config allows anonymous on `0.0.0.0` inside the container,
   so both published ports are `127.0.0.1` only; widening means `mosquitto.conf` + `acl.example` together —
   compose SECURITY note, `SRC/mosquitto.conf`.
-- **Local by default; the public bridge is opt-in and outbound-only.** No overlay, no bridge; with it, only
-  status families cross, never retained, never inbound — `SRC/mosquitto_public_bridge.conf`.
+- **Local by default; the public bridge is opt-in and outbound-only.** No overlay, no bridge; with it, status
+  families cross unretained, device panels and setups cross retained, and nothing comes in — `SRC/mosquitto_public_bridge.conf`.
 - **Record changes, not samples.** The capture's DeltaEngine writes a row only when a value changed, and
   ignores its own and noisy families (`topic_ignore` in `PLUGIN.SQL/SRC/config.ini`).
 - **Secrets never ride the bus.** `APK_SQL_*` come from the environment, never `config.ini`, because

@@ -31,7 +31,7 @@ project). DockTor starts the broker alone and first (`ensure_broker`), then the 
 agents, plugins, DockTor ──1883──┐
 browser ──/mqtt (gateway)──9001──┼─▶ Broker-Mosquitto ──APK.audio/#──▶ Broker-SqlCapture ──▶ sql-proxy:3306
 host tools ──127.0.0.1──────────┘          │                         (DeltaEngine: a row per CHANGE)
-                                           └─(opt-in bridge, out only)─▶ test.mosquitto.org:1883
+                                           └─(opt-in bridge, out only, TLS)─▶ broker.emqx.io:8883
 ```
 
 ## Files
@@ -47,4 +47,5 @@ host tools ──127.0.0.1──────────┘          │        
 | `SRC/mosquitto.conf`, `SRC/acl.example` | the authenticated version and its per-role ACL |
 | `Docker/docker-compose.operator.yml`, `SRC/mosquitto_local_operator.conf`, `SRC/acl.local` | the live broker with the operator role: anonymous unchanged except the machine command leaf, which only `apkaudio-operator` writes (PLAN-3394.01), and the Docker bus `System/ContainerManager/docker/{request,reply/#}`, which only `apkaudio-docker-engine` and `apkaudio-baremetal-launcher` (ask) and `apkaudio-docktor` (answers) may touch (2026-10-30 audit); `SRC/mint_operator_credentials.sh` mints `SRC/operator/passwd` and copies `acl.local` to `SRC/operator/acl`, both handed to the broker's uid 1883 mode 0600 by `SRC/own_by_broker.sh` (a container chown without root; two printed `sudo` lines when even that fails), `SRC/test_operator_acl.sh` proves it on a throwaway broker |
 | `SRC/mosquitto_public_bridge*.conf` | the bridge and its include entry |
-| `Documentation/CONTRACTS.md` | what this stack puts on the bus |
+| `SRC/check.sh` | every check in one command |
+| `Documentation/🤝Standards and Protocols/CONTRACTS.md` | wire, access rules, capture topics, bridge |
